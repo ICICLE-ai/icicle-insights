@@ -38,11 +38,15 @@ The range, platform, selected metric, sort and filters are query parameters. A v
 link. The back button undoes a filter, and a reload keeps the view. Free-text filters are the
 exception; they are not worth sharing.
 
-## Charts are drawn by hand
+## Charts use LayerChart
 
-Charts are SVG drawn with d3 scales and Svelte, not a charting library. Each platform keeps one
-colour on every chart, so filtering never repaints a line. Every full-size chart can show its data
-as a table, and hover shows exact values.
+LayerChart draws the scales, axes, grid lines and marks of the full-size charts. Hover and the
+keyboard stay in our own code, because LayerChart's tooltip follows the pointer only. The arrow keys
+walk a chart's dates. Sparklines stay plain SVG: a page shows dozens and they need no axes.
+
+Axis ticks are whole numbers and whole days. Over a small range, unfiltered ticks print as
+*0 0 0 1 1 1*. Each platform keeps one colour on every chart, so filtering never repaints a line.
+Every full-size chart can show its data as a table.
 
 Components come from shadcn-svelte, which copies source into `src/lib/components/ui/` instead of
 adding a dependency. Tables use TanStack Table.

@@ -11,16 +11,20 @@
 
 <script lang="ts">
 	import TableViewport from '#lib/components/table-viewport.svelte';
-	import { scaleLinear, scaleUtc } from 'd3-scale';
+	import { Area, Axis, Chart, Grid, Layer, Spline, type ChartState } from 'layerchart';
+	import { scaleUtc } from 'd3-scale';
 	import { compact, formatDate, formatShortDate, whole } from '#lib/format.ts';
+	import { countTicks, dayTicks } from '#lib/chart-ticks.ts';
 
 	/**
 	 * Totals over time, one line per series on a single y-axis.
 	 *
-	 * Follows the dataviz mark specs: 2px lines, a 10% wash under a lone series, hairline grid,
-	 * a crosshair that snaps to the nearest date and lists every series in one tooltip, direct
-	 * end labels only while they don't collide, and a table view carrying every value so the
-	 * tooltip is never the only way to read one.
+	 * LayerChart owns the scales, axes, grid and marks. The pointer and keyboard handling stay
+	 * here: LayerChart's tooltip follows the pointer only, and this chart must also be readable
+	 * with the arrow keys. Follows the dataviz mark specs: 2px lines, a 10% wash under a lone
+	 * series, hairline grid, a crosshair that snaps to the nearest date and lists every series in
+	 * one tooltip, direct end labels only while they don't collide, and a table view carrying every
+	 * value so the tooltip is never the only way to read one.
 	 */
 	let {
 		series,
@@ -31,12 +35,14 @@
 	let width = $state(640);
 	let hover = $state<number | null>(null);
 	let showTable = $state(false);
-
-	const MARGIN = { top: 12, bottom: 26, left: 44 };
+	let context = $state<ChartState>();
 
 	const drawn = $derived(series.filter((s) => s.points.length > 0));
 	const times = $derived([...new Set(drawn.flatMap((s) => s.points.map((p) => p.t)))].sort());
 	const single = $derived(drawn.length === 1);
+
+	const toDate = (t: string) => new Date(`${t}T00:00:00Z`);
+	const rows = (s: TrendSeries) => s.points.map((p) => ({ date: toDate(p.t), value: p.v }));
 
 	// End labels: the value for a lone series, the series name when there are a few. Dropped as
 	// soon as two would sit closer than a line of text, because nudging them apart detaches them
@@ -46,45 +52,29 @@
 		return drawn.map((s) => ({ s, last: s.points[s.points.length - 1] }));
 	});
 
-	const right = $derived(endLabels.length ? (single ? 56 : 104) : 12);
-
-	const x = $derived(
-		scaleUtc()
-			.domain(
-				times.length
-					? [new Date(`${times[0]}T00:00:00Z`), new Date(`${times[times.length - 1]}T00:00:00Z`)]
-					: [new Date(), new Date()]
-			)
-			.range([MARGIN.left, Math.max(MARGIN.left + 10, width - right)])
-	);
-
-	const y = $derived.by(() => {
-		const values = drawn.flatMap((s) => s.points.map((p) => p.v));
-		const max = values.length ? Math.max(...values) : 1;
-		// From zero: these are counts, and a baseline anywhere else exaggerates small changes.
-		return scaleLinear()
-			.domain([0, max || 1])
-			.nice(4)
-			.range([height - MARGIN.bottom, MARGIN.top]);
+	const padding = $derived({
+		top: 12,
+		bottom: 26,
+		left: 44,
+		right: endLabels.length ? (single ? 56 : 104) : 12
 	});
 
-	const xAt = (t: string) => x(new Date(`${t}T00:00:00Z`));
+	// From zero: these are counts, and a baseline anywhere else exaggerates small changes.
+	const yMax = $derived(Math.max(1, ...drawn.flatMap((s) => s.points.map((p) => p.v))));
+	const xDomain = $derived(
+		times.length ? [toDate(times[0]), toDate(times[times.length - 1])] : [new Date(), new Date()]
+	);
 
-	const line = (points: Point[]) =>
-		points.map((p, i) => `${i ? 'L' : 'M'}${xAt(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
-
-	const area = (points: Point[]) =>
-		points.length
-			? `${line(points)}L${xAt(points[points.length - 1].t).toFixed(1)},${y(0)}L${xAt(points[0].t).toFixed(1)},${y(0)}Z`
-			: '';
+	const xAt = (t: string) => (context ? context.xScale(toDate(t)) : 0);
+	const yAt = (v: number) => (context ? context.yScale(v) : 0);
 
 	const labelsCollide = $derived.by(() => {
-		const ys = endLabels.map(({ last }) => y(last.v)).sort((a, b) => a - b);
+		const ys = endLabels.map(({ last }) => yAt(last.v)).sort((a, b) => a - b);
 		return ys.some((value, i) => i > 0 && value - ys[i - 1] < 14);
 	});
 
-	const xTicks = $derived(x.ticks(Math.max(2, Math.floor((width - MARGIN.left - right) / 110))));
-	const yTicks = $derived(y.ticks(4));
+	const plotWidth = $derived(width - padding.left - padding.right);
+	const xTicks = $derived(dayTicks(Math.max(2, Math.floor(plotWidth / 110))));
 
 	/** The value each series held at a date, carried from its last point on or before it. */
 	function valueAt(s: TrendSeries, t: string): number | null {
@@ -97,7 +87,7 @@
 	}
 
 	function nearestIndex(clientX: number, rect: DOMRect): number {
-		const target = clientX - rect.left;
+		const target = clientX - rect.left - padding.left;
 		let best = 0;
 		let bestDistance = Infinity;
 		times.forEach((t, i) => {
@@ -154,111 +144,116 @@
 			</div>
 		{:else}
 			<!-- The chart is a keyboard control (arrow keys walk the dates), so it takes focus and
-			     listens; Svelte's check treats every <svg> as static regardless of its role. -->
+			     listens; Svelte's check doesn't know role="application" makes it interactive. -->
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-			<svg
-				{width}
-				{height}
+			<div
 				role="application"
 				aria-roledescription="chart"
 				aria-label="{label}. Use the left and right arrow keys to read values by date."
 				tabindex="0"
-				class="block max-w-full rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+				class="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+				style="height:{height}px"
 				onpointermove={(e) =>
 					(hover = nearestIndex(e.clientX, e.currentTarget.getBoundingClientRect()))}
 				onpointerleave={() => (hover = null)}
 				onkeydown={onKey}
 				onblur={() => (hover = null)}
 			>
-				{#each yTicks as tick (tick)}
-					<line
-						x1={MARGIN.left}
-						x2={width - right}
-						y1={y(tick)}
-						y2={y(tick)}
-						stroke={tick === 0 ? 'var(--border)' : 'var(--grid)'}
-						stroke-width="1"
-					/>
-					<text
-						x={MARGIN.left - 8}
-						y={y(tick)}
-						dy="0.32em"
-						text-anchor="end"
-						class="numeric fill-muted-foreground text-[11px]"
-					>
-						{compact(tick)}
-					</text>
-				{/each}
-				{#each xTicks as tick (tick.getTime())}
-					<text
-						x={x(tick)}
-						y={height - 6}
-						text-anchor="middle"
-						class="fill-muted-foreground text-[11px]"
-					>
-						{formatShortDate(tick)}
-					</text>
-				{/each}
-
-				{#each drawn as s (s.key)}
-					{#if single}
-						<path d={area(s.points)} fill={s.color} fill-opacity="0.1" />
-					{/if}
-					<path
-						d={line(s.points)}
-						fill="none"
-						stroke={s.color}
-						stroke-width="2"
-						stroke-linejoin="round"
-						stroke-linecap="round"
-					/>
-				{/each}
-
-				{#if !labelsCollide}
-					{#each endLabels as { s, last } (s.key)}
-						<circle
-							cx={xAt(last.t)}
-							cy={y(last.v)}
-							r="4"
-							fill={s.color}
-							stroke="var(--card)"
-							stroke-width="2"
+				<Chart
+					bind:context
+					x="date"
+					y="value"
+					xScale={scaleUtc()}
+					{xDomain}
+					yDomain={[0, yMax]}
+					yNice={4}
+					{padding}
+					tooltipContext={false}
+				>
+					<Layer type="svg">
+						<Grid
+							y={{ class: 'stroke-(--grid)' }}
+							yTicks={countTicks(4)}
+							classes={{ line: 'stroke-(--grid)' }}
 						/>
-						<text
-							x={xAt(last.t) + 9}
-							y={y(last.v)}
-							dy="0.32em"
-							class="fill-foreground text-[11px] font-medium"
-						>
-							{single ? compact(last.v) : s.label}
-						</text>
-					{/each}
-				{/if}
-
-				{#if hoverT !== null}
-					<line
-						x1={xAt(hoverT)}
-						x2={xAt(hoverT)}
-						y1={MARGIN.top}
-						y2={height - MARGIN.bottom}
-						stroke="var(--muted-foreground)"
-						stroke-width="1"
-					/>
-					{#each tooltipRows as row (row.s.key)}
-						<circle
-							cx={xAt(hoverT)}
-							cy={y(row.v!)}
-							r="4"
-							fill={row.s.color}
-							stroke="var(--card)"
-							stroke-width="2"
+						<Axis
+							placement="left"
+							ticks={countTicks(4)}
+							format={compact}
+							rule={false}
+							tickMarks={false}
+							classes={{ tickLabel: 'numeric fill-muted-foreground text-[11px]' }}
 						/>
-					{/each}
-				{/if}
-			</svg>
+						<Axis
+							placement="bottom"
+							ticks={xTicks}
+							format={formatShortDate}
+							rule={{ class: 'stroke-border' }}
+							tickMarks={false}
+							classes={{ tickLabel: 'fill-muted-foreground text-[11px]' }}
+						/>
+
+						{#each drawn as s (s.key)}
+							{#if single}
+								<Area data={rows(s)} y0={() => 0} fill={s.color} fillOpacity={0.1} />
+							{/if}
+							<Spline
+								data={rows(s)}
+								stroke={s.color}
+								class="fill-none"
+								stroke-width="2"
+								stroke-linejoin="round"
+								stroke-linecap="round"
+							/>
+						{/each}
+
+						{#if !labelsCollide}
+							{#each endLabels as { s, last } (s.key)}
+								<circle
+									cx={xAt(last.t)}
+									cy={yAt(last.v)}
+									r="4"
+									fill={s.color}
+									stroke="var(--card)"
+									stroke-width="2"
+								/>
+								<text
+									x={xAt(last.t) + 9}
+									y={yAt(last.v)}
+									dy="0.32em"
+									class="fill-foreground text-[11px] font-medium"
+								>
+									{single ? compact(last.v) : s.label}
+								</text>
+							{/each}
+						{/if}
+
+						{#if hoverT !== null}
+							<line
+								x1={xAt(hoverT)}
+								x2={xAt(hoverT)}
+								y1={0}
+								y2={height - padding.top - padding.bottom}
+								stroke="var(--muted-foreground)"
+								stroke-width="1"
+							/>
+							{#each tooltipRows as row (row.s.key)}
+								<circle
+									cx={xAt(hoverT)}
+									cy={yAt(row.v!)}
+									r="4"
+									fill={row.s.color}
+									stroke="var(--card)"
+									stroke-width="2"
+								/>
+							{/each}
+						{/if}
+					</Layer>
+				</Chart>
+			</div>
 
 			{#if hoverT !== null}
-				{@const left = xAt(hoverT)}
+				{@const left = xAt(hoverT) + padding.left}
 				<div
 					class="pointer-events-none absolute top-2 z-10 max-w-full rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
 					style="left:{Math.max(

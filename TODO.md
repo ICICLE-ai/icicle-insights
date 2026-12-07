@@ -20,12 +20,6 @@ and no failures are recorded.
 | Three GHCR packages cannot be found | `fass-api`, `gnnfoodflowportal` and `isawfrontend` could not be read in an earlier check. They are likely private or deleted | Fix or delete them, or they will fail and retry every 1–12 hours once scheduled |
 | Patra cards show *No description in Patra.* | All 30 production cards have every detail field null. The catalog sweep refreshes every card's details on each run, so the new code has not run yet | Check the worker and scheduler run the same image as the API. Then run `collect-patra-catalog`, or wait for 04:00 |
 
-## Dashboard bugs seen on the live site
-
-| Where | Problem |
-|---|---|
-| Resource page charts | With little data, axis labels repeat: *0 0 0 1 1 1* on the y axis, *Sep 21 Sep 21 Sep 22* on the x axis |
-
 ## Admin console
 
 | Where | Problem |
