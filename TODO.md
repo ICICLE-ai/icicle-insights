@@ -25,10 +25,6 @@ and no failures are recorded.
 | Where | Problem |
 |---|---|
 | Resource page charts | With little data, axis labels repeat: *0 0 0 1 1 1* on the y axis, *Sep 21 Sep 21 Sep 22* on the x axis |
-| Model cards | Plurals are wrong: *1 deployments*, *1 likes* |
-| Overview for a platform with no current readings | Nothing below **Lifetime**, with no message saying why |
-| Resources, **Containers** | The columns stay Stars, Forks, Watchers and Views, all dashes. Columns should follow the kind |
-| Overview load | `/api/insights/summary` is requested twice for the same range |
 
 ## Admin console
 

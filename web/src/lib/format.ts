@@ -19,33 +19,70 @@ interface MetricInfo {
 	kind: MetricKind;
 	/** Sentence fragment describing the window, for `window` metrics. */
 	window?: string;
+	/**
+	 * The one platform whose collector writes this metric, if only one does.
+	 *
+	 * Shown on overview tiles under "All platforms": a bare "Likes" beside "Stars" reads as GitHub,
+	 * but likes are Hugging Face's. Mirrors the collectors in `Sources/Insights/Queues/Collectors/`;
+	 * a metric a second platform starts reporting must lose its entry here.
+	 */
+	platform?: Platform;
 }
 
 export const METRICS: Record<MetricType, MetricInfo> = {
-	stars: { label: 'Stars', short: 'Stars', kind: 'gauge' },
-	forks: { label: 'Forks', short: 'Forks', kind: 'gauge' },
-	subscribers: { label: 'Watchers', short: 'Watchers', kind: 'gauge' },
-	likes: { label: 'Likes', short: 'Likes', kind: 'gauge' },
-	deployments: { label: 'Deployments', short: 'Deployments', kind: 'gauge' },
-	views: { label: 'Views · 14 days', short: 'Views', kind: 'window', window: 'a rolling 14 days' },
+	stars: { label: 'Stars', short: 'Stars', kind: 'gauge', platform: 'github' },
+	forks: { label: 'Forks', short: 'Forks', kind: 'gauge', platform: 'github' },
+	subscribers: { label: 'Watchers', short: 'Watchers', kind: 'gauge', platform: 'github' },
+	likes: { label: 'Likes', short: 'Likes', kind: 'gauge', platform: 'huggingface' },
+	deployments: { label: 'Deployments', short: 'Deployments', kind: 'gauge', platform: 'patra' },
+	views: {
+		label: 'Views · 14 days',
+		short: 'Views',
+		kind: 'window',
+		window: 'a rolling 14 days',
+		platform: 'github'
+	},
 	clones: {
 		label: 'Clones · 14 days',
 		short: 'Clones',
 		kind: 'window',
-		window: 'a rolling 14 days'
+		window: 'a rolling 14 days',
+		platform: 'github'
 	},
 	downloads: {
 		label: 'Downloads · 30 days',
 		short: 'Downloads',
 		kind: 'window',
-		window: 'a trailing 30 days'
+		window: 'a trailing 30 days',
+		platform: 'huggingface'
 	},
-	pulls: { label: 'Pulls · 30 days', short: 'Pulls', kind: 'window', window: 'a trailing 30 days' },
+	pulls: {
+		label: 'Pulls · 30 days',
+		short: 'Pulls',
+		kind: 'window',
+		window: 'a trailing 30 days',
+		platform: 'ghcr'
+	},
 	authentications: { label: 'Authentications', short: 'Authentications', kind: 'window' },
-	viewsAllTime: { label: 'Views · all time', short: 'Views', kind: 'lifetime' },
-	clonesAllTime: { label: 'Clones · all time', short: 'Clones', kind: 'lifetime' },
-	downloadsAllTime: { label: 'Downloads · all time', short: 'Downloads', kind: 'lifetime' },
-	pullsAllTime: { label: 'Pulls · all time', short: 'Pulls', kind: 'lifetime' },
+	viewsAllTime: {
+		label: 'Views · all time',
+		short: 'Views',
+		kind: 'lifetime',
+		platform: 'github'
+	},
+	clonesAllTime: {
+		label: 'Clones · all time',
+		short: 'Clones',
+		kind: 'lifetime',
+		platform: 'github'
+	},
+	downloadsAllTime: {
+		label: 'Downloads · all time',
+		short: 'Downloads',
+		kind: 'lifetime',
+		platform: 'huggingface'
+	},
+	pullsAllTime: { label: 'Pulls · all time', short: 'Pulls', kind: 'lifetime', platform: 'ghcr' },
 	authenticationsAllTime: {
 		label: 'Authentications · all time',
 		short: 'Authentications',
@@ -75,6 +112,8 @@ export const METRIC_ORDER: readonly MetricType[] = [
 export const metricLabel = (type: string): string => METRICS[type as MetricType]?.label ?? type;
 export const metricKind = (type: string): MetricKind =>
 	METRICS[type as MetricType]?.kind ?? 'gauge';
+export const metricPlatform = (type: string): Platform | undefined =>
+	METRICS[type as MetricType]?.platform;
 export const isMetricType = (value: string | null | undefined): value is MetricType =>
 	!!value && value in METRICS;
 

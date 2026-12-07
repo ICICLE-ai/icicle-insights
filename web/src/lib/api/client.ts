@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { auth } from '#lib/auth.svelte.ts';
 
 /** Same-origin in production (Vapor serves both) and in development (Vite proxies `/api`). */
@@ -45,7 +46,13 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 		Accept: 'application/json',
 		'X-Request-ID': crypto.randomUUID()
 	};
-	if (auth.token) headers.Authorization = `Bearer ${auth.token}`;
+	// Untracked: pages call this inside `query()`'s effect, and a tracked read made the token a
+	// dependency of every load. When TapisUI's cookie or message delivered the token after the first
+	// request, the overview fetched its summary a second time for the same range. Public reads do
+	// not depend on the token, and admin pages remount when it changes (the admin layout gates them
+	// on a fresh check), so nothing needs to re-run on it.
+	const token = untrack(() => auth.token);
+	if (token) headers.Authorization = `Bearer ${token}`;
 	if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
 	const response = await fetch(url, {

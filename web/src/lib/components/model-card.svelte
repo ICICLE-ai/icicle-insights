@@ -42,13 +42,35 @@
 
 	// Usage figures in the order a reader weighs them, and only the ones this resource reports:
 	// a Patra card has deployments, a Hub model downloads and likes.
+	// Each label has its singular, so a count of 1 reads "1 like", not "1 likes".
 	const usage = $derived(
 		[
-			{ label: 'deployments', value: row?.latest.deployments },
-			{ label: 'downloads · 30 days', value: row?.latest.downloads },
-			{ label: 'downloads all time', value: row?.latest.downloadsAllTime },
-			{ label: 'likes', value: row?.latest.likes }
-		].filter((item): item is { label: string; value: number } => item.value !== undefined)
+			{
+				key: 'deployments',
+				one: 'deployment',
+				many: 'deployments',
+				value: row?.latest.deployments
+			},
+			{
+				key: 'downloads',
+				one: 'download · 30 days',
+				many: 'downloads · 30 days',
+				value: row?.latest.downloads
+			},
+			{
+				key: 'downloadsAllTime',
+				one: 'download all time',
+				many: 'downloads all time',
+				value: row?.latest.downloadsAllTime
+			},
+			{ key: 'likes', one: 'like', many: 'likes', value: row?.latest.likes }
+		]
+			.filter((item): item is typeof item & { value: number } => item.value !== undefined)
+			.map((item) => ({
+				key: item.key,
+				value: item.value,
+				label: item.value === 1 ? item.one : item.many
+			}))
 	);
 </script>
 
@@ -117,7 +139,7 @@
 	<footer class="mt-auto flex flex-col gap-2 border-t pt-3 text-xs">
 		{#if usage.length || hasAccuracy || card?.size}
 			<dl class="flex flex-wrap gap-x-4 gap-y-1">
-				{#each usage as item (item.label)}
+				{#each usage as item (item.key)}
 					<div class="flex items-baseline gap-1">
 						<dt class="sr-only">{item.label}</dt>
 						<dd class="font-semibold text-foreground" title={whole(item.value)}>
