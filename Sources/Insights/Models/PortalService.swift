@@ -71,7 +71,7 @@ final class PortalService: Model, @unchecked Sendable {
   }
 }
 
-/// One service's visit count for one UTC day, event and audience.
+/// One service's visit count for one UTC day, event, audience and organization.
 ///
 /// Incremented in place by the visits webhook, after Valkey has confirmed the visitor was not
 /// already counted today. Nothing here can name a visitor.
@@ -93,6 +93,11 @@ final class ServiceVisitDaily: Model, @unchecked Sendable {
 
   @Field(key: "audience")
   var audience: VisitAudience
+
+  /// The signed-in visitor's ``VisitOrganization`` key, such as `osu.edu`. Empty for anonymous
+  /// visits, which have no account to take it from.
+  @Field(key: "organization")
+  var organization: String
 
   @Field(key: "count")
   var count: Int

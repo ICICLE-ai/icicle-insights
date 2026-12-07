@@ -99,6 +99,10 @@ Release dates are recorded to the month.
 | **Total · Daily · Weekly · Monthly** | A running total over the range, or counts per day, ISO week or month. Default **Total** |
 | Chart | The six largest services get a line each. The rest share **Everything else** |
 | Table | Every listed service, with its four totals over the range. Signed-out columns show — for private services |
+| **Organizations** | Signed-in visits by the organization of each account. **All services** or one service, and **Opened** or **Used** |
+| **By type** | A bar per type, plus **Not classified yet**. TACC-issued accounts show as **Texas Advanced Computing Center**, typed Academia |
+| Organizations table | **Organization**, **Type**, **Opened**, **Used**, and **Top services** when showing all services |
+| **Other organizations** | Every organization under 5 opens or uses in the range, merged. Administrators see each one |
 
 Each visitor counts once per service a day, so totals are user-days, not distinct people.
 

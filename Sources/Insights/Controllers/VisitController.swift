@@ -121,9 +121,13 @@ struct VisitController: RouteCollection {
 
     let audience: VisitAudience
     let visitor: String
+    var organization = ""
     if let user = req.auth.get(TapisUser.self) {
       audience = .signedIn
       visitor = "user:\(user.tenant):\(user.username)"
+      // The username is from a verified token, so the domain is the institution's word, not
+      // the caller's. Only the domain is kept.
+      organization = VisitOrganization.key(forUsername: user.username)
     } else if service.isPublic,
       let address = RateLimiter.clientAddress(
         headers: req.headers, remoteAddress: req.remoteAddress)
@@ -150,7 +154,8 @@ struct VisitController: RouteCollection {
 
     do {
       try await Self.increment(
-        serviceID: serviceID, day: day, event: event, audience: audience, on: req.db)
+        serviceID: serviceID, day: day, event: event, audience: audience,
+        organization: organization, on: req.db)
     } catch {
       // Give the claim back, so the visitor's retry is counted rather than lost.
       _ = try? await req.redis.delete(seen).get()
@@ -224,17 +229,17 @@ struct VisitController: RouteCollection {
   /// Adds one to the day's count, creating the row on the day's first visit.
   private static func increment(
     serviceID: UUID, day: String, event: VisitEvent, audience: VisitAudience,
-    on db: any Database
+    organization: String, on db: any Database
   ) async throws {
     guard let sql = db as? any SQLDatabase else {
       throw Abort(.internalServerError, reason: "Visits need an SQL database.")
     }
     try await sql.raw(
       """
-      INSERT INTO service_visit_daily (id, service_id, day, event, audience, count)
+      INSERT INTO service_visit_daily (id, service_id, day, event, audience, organization, count)
       VALUES (\(bind: UUID()), \(bind: serviceID), \(bind: day)::date, \(bind: event.rawValue),
-        \(bind: audience.rawValue), 1)
-      ON CONFLICT (service_id, day, event, audience)
+        \(bind: audience.rawValue), \(bind: organization), 1)
+      ON CONFLICT (service_id, day, event, audience, organization)
       DO UPDATE SET count = service_visit_daily.count + 1
       """
     ).run()
@@ -253,6 +258,9 @@ struct VisitController: RouteCollection {
 
   @Sendable
   /// Daily visits for every listed service, or one, zero-filled from when each was listed.
+  ///
+  /// Sign-ins through Google, GitHub or ORCID are left out. Those options are going away, and
+  /// counting them here but not by organization would make the two views disagree.
   func series(req: Request) async throws -> VisitSeries {
     let query = try req.query.decode(SeriesQuery.self)
     let scope = try InsightsController.scope(
@@ -272,6 +280,7 @@ struct VisitController: RouteCollection {
       SELECT service_id AS "serviceID", to_char(day, 'YYYY-MM-DD') AS t, event, audience, count
       FROM service_visit_daily
       WHERE day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date
+        AND organization <> \(bind: VisitOrganization.provider)
       """
     ).all(decoding: Row.self)
 

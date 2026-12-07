@@ -33,6 +33,8 @@ func routes(_ app: Application) throws {
   // The portal's visit beacon, its read and the list of services it accepts. The beacon reads the
   // Tapis identity the authenticators above already resolved, so it must stay inside `api`.
   try api.register(collection: VisitController())
+  // Visits per organization, and the administrators' names for the domains visits record.
+  try api.register(collection: OrganizationController())
 
   // Outside `api`, so orchestrator probes are neither rate limited nor made to look like API
   // traffic in the logs.

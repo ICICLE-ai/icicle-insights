@@ -5,6 +5,8 @@ import type {
 	JobFailureInsight,
 	Metric,
 	MetricType,
+	Organization,
+	OrganizationWrite,
 	PortalService,
 	Platform,
 	QueueInsight,
@@ -13,6 +15,7 @@ import type {
 	ResourceType,
 	ServiceToken,
 	ServiceTokenMinted,
+	UnclassifiedDomain,
 	Vault,
 	WatermarkInsight
 } from '#lib/api/types.ts';
@@ -64,6 +67,16 @@ export const adminApi = {
 	updatePortalService: (id: string, body: PortalServiceWrite) =>
 		api<PortalService>(`/portal-services/${id}`, { method: 'PUT', body }),
 	deletePortalService: (id: string) => api<void>(`/portal-services/${id}`, { method: 'DELETE' }),
+
+	organizations: () => api<Organization[]>('/organizations'),
+	unclassifiedDomains: () => api<UnclassifiedDomain[]>('/organizations/unclassified'),
+	createOrganization: (body: OrganizationWrite) =>
+		api<Organization>('/organizations', { method: 'POST', body }),
+	importOrganizations: (body: OrganizationWrite[]) =>
+		api<{ imported: number }>('/organizations/import', { method: 'POST', body }),
+	updateOrganization: (id: string, body: OrganizationWrite) =>
+		api<Organization>(`/organizations/${id}`, { method: 'PUT', body }),
+	deleteOrganization: (id: string) => api<void>(`/organizations/${id}`, { method: 'DELETE' }),
 
 	createAccount: (body: { name: string; platform: Platform }) =>
 		writes(api<Account>('/accounts', { method: 'POST', body })),

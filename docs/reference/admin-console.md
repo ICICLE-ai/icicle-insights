@@ -9,7 +9,7 @@ lists what it shows and what each control changes.
 |---|---|
 | Sign-in screen | Shown until a token proves its holder is an administrator. A **Tapis token** box, **Sign in**, and **Clear token** once a token is held |
 | Refusal messages | *This token did not verify…* for an expired or foreign token. *…is signed in but is not an administrator of this deployment* for a valid non-admin |
-| Sidebar | **Operations**, **Accounts**, **Resources**, **Releases**, **Metrics**, **Vaults**, **Service tokens**, **Portal services**, **Administrators** |
+| Sidebar | **Operations**, **Accounts**, **Resources**, **Releases**, **Metrics**, **Vaults**, **Service tokens**, **Portal services**, **Organizations**, **Administrators** |
 | Sidebar footer | Your username, **Token expires in …**, **Sign out** |
 | **← Public dashboard** | Returns to the public screens |
 
@@ -108,6 +108,19 @@ Issuing a token for a service revokes its previous one.
 | **Add service** | **Portal id** (as in the portal's `registerService` call), **Name**, **Resource** (optional), **Public page**. Visits count from today |
 | **Edit** | **Name**, **Resource**, **Public page**. The portal id cannot change |
 | **Remove** | Only for a service with no visits. The portal's visits to it are refused from then on |
+
+## Organizations
+
+*Names and types for the email domains signed-in visitors come from.* Columns: **Name**, **Domain**,
+**Type**, **Updated**.
+
+| Control | Fields or effect |
+|---|---|
+| **Waiting to be named** | Shown when visits came from a domain with no name. Columns **Domain** and **Visits**. **Name it** opens **Add organization** with the domain filled in |
+| **Add organization** | **Domain**, **Name**, **Type**. Past visits from the domain take the name too |
+| **Import list** | **List**: one line per organization, `domain,type,name`. Adds new domains and replaces the name and type of listed ones. A bad line is named before anything is sent |
+| **Edit** | **Name**, **Type**. The domain cannot change |
+| **Remove** | Its visits are kept and show as the bare domain again |
 
 ## Administrators
 
