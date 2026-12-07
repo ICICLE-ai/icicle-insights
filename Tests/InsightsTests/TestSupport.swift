@@ -35,6 +35,7 @@ func withInsightsApp(
     // test and with local development. Without a namespace per test, the first test to report a
     // `missing_token` would silence that alert in every later one, for the rest of the afternoon.
     app.alertDedupeKeyPrefix = "insights:test:\(UUID().uuidString):alerts"
+    app.visitKeyPrefix = "insights:test:\(UUID().uuidString):visits"
     try await installTestCredentials(on: app)
     try await setUp(app)
     // Match the production lifecycle before a test reaches Redis-backed middleware or jobs.

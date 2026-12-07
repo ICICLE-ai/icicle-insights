@@ -5,6 +5,7 @@ import type {
 	JobFailureInsight,
 	Metric,
 	MetricType,
+	PortalService,
 	Platform,
 	QueueInsight,
 	Release,
@@ -22,6 +23,14 @@ import { invalidateCatalog } from '#lib/data/catalog.ts';
  * changes accounts, resources or releases also drops the public pages' cached catalog, so the
  * dashboard reflects an edit without a reload.
  */
+
+/** What adding or editing a portal service sends. `portalID` is ignored on edit. */
+export interface PortalServiceWrite {
+	portalID: string;
+	name: string;
+	resourceID?: string;
+	isPublic: boolean;
+}
 
 export interface ExpirationDate {
 	day: number;
@@ -48,6 +57,13 @@ export const adminApi = {
 	dismissFailure: (id: string) => api<void>(`/admin/failures/${id}`, { method: 'DELETE' }),
 	clearFailures: () => api<void>('/admin/failures', { method: 'DELETE' }),
 	watermarks: () => api<WatermarkInsight[]>('/admin/watermarks'),
+
+	portalServices: () => api<PortalService[]>('/portal-services'),
+	createPortalService: (body: PortalServiceWrite) =>
+		api<PortalService>('/portal-services', { method: 'POST', body }),
+	updatePortalService: (id: string, body: PortalServiceWrite) =>
+		api<PortalService>(`/portal-services/${id}`, { method: 'PUT', body }),
+	deletePortalService: (id: string) => api<void>(`/portal-services/${id}`, { method: 'DELETE' }),
 
 	createAccount: (body: { name: string; platform: Platform }) =>
 		writes(api<Account>('/accounts', { method: 'POST', body })),

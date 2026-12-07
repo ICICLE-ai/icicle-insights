@@ -5,6 +5,7 @@
 	import { Toaster } from '#lib/components/ui/sonner/index.ts';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
 	import AppHeader from '#lib/components/app-header.svelte';
+	import { api } from '#lib/api/client.ts';
 	import { auth } from '#lib/auth.svelte.ts';
 	import { loadCatalog, type Catalog } from '#lib/data/catalog.ts';
 
@@ -19,6 +20,15 @@
 			// Each page reports its own load failure where the content would be; the header's
 			// picker simply stays empty rather than showing a second copy of the same error.
 			.catch(() => {});
+
+		// Count this visit to the dashboard, once per page load. The wait gives TapisUI time to
+		// hand over the user's token, so a signed-in viewer is counted as one. Signed out, it is an
+		// anonymous visit to a public page. A refusal, such as 'insights' not being listed yet, is
+		// nobody's concern here.
+		const timer = setTimeout(() => {
+			api('/visits', { method: 'POST', body: { service: 'insights' } }).catch(() => {});
+		}, 2000);
+		return () => clearTimeout(timer);
 	});
 </script>
 

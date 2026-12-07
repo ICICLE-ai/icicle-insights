@@ -24,6 +24,7 @@ service* also accepts the service token issued for that resource.
 |---|---|---|---|
 | GET | `/api/insights/summary` | Public | `from`, `to`, `platform`, `resourceID` |
 | GET | `/api/insights/series` | Public | The above, plus `type` (required), `bucket` (`day` or `week`), `groupBy` (`none` or `platform`) |
+| GET | `/api/insights/visits` | Public | `from`, `to`, `service` (a portal id). Daily visits per portal service, zero-filled from the day it was listed |
 | GET | `/api/insights/resources` | Public | The above range filters, plus `sort` (metric id, default `stars`), `order` (`desc` or `asc`), `limit` (1–500, default 50), `offset`, `kind` |
 
 `to` defaults to today, and a later day counts as today. `from` defaults to 90 days before `to`. A
@@ -97,5 +98,15 @@ A recorded, corrected or deleted reading of a windowed type also moves its lifet
 | GET | anything else | The dashboard, or `404` for unknown `/api` paths and missing files |
 
 Probes are not rate limited.
+
+## Visits
+
+| Method | Path | Who | Parameters |
+|---|---|---|---|
+| POST | `/api/visits` | Anyone, from a listed origin | `service` (a portal id), `event` (`opened` or `used`, default `opened`). Signed in with a Tapis token, or signed out on a public service. `204` whether counted or not. `400` unlisted service, `401` signed out on a private service, `403` unlisted origin. Body up to 1 KB |
+| GET | `/api/portal-services` | Public | Every listed service |
+| POST | `/api/portal-services` | Admin | `portalID`, `name`, `resourceID`, `isPublic`. `409` when the portal id is listed |
+| PUT | `/api/portal-services/{id}` | Admin | `name`, `resourceID`, `isPublic`. The portal id never changes |
+| DELETE | `/api/portal-services/{id}` | Admin | `409` when the service has visits |
 
 #icicle-insights# #Reference# #Developer#
