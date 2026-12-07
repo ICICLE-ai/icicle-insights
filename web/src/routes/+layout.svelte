@@ -2,11 +2,11 @@
 	import './layout.css';
 	import { onMount } from 'svelte';
 	import { ModeWatcher } from 'mode-watcher';
-	import { Toaster } from '$lib/components/ui/sonner';
-	import * as Tooltip from '$lib/components/ui/tooltip';
-	import AppHeader from '$lib/components/app-header.svelte';
-	import { auth } from '$lib/auth.svelte';
-	import { loadCatalog, type Catalog } from '$lib/data/catalog';
+	import { Toaster } from '#lib/components/ui/sonner/index.ts';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+	import AppHeader from '#lib/components/app-header.svelte';
+	import { auth } from '#lib/auth.svelte.ts';
+	import { loadCatalog, type Catalog } from '#lib/data/catalog.ts';
 
 	let { children } = $props();
 

@@ -1,4 +1,4 @@
-import type { MetricType, Platform, ResourceType } from '$lib/api/types';
+import type { MetricType, Platform, ResourceType } from '#lib/api/types.ts';
 
 /**
  * How a metric's reading relates to time — which decides what "change" and "trend" can honestly

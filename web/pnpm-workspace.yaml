@@ -1,0 +1,16 @@
+# pnpm settings for the dashboard. Not a multi-package workspace: pnpm reads its settings here.
+
+# Packages may ask pnpm for permissions at install time. None of ours needs any, so each request
+# is denied here rather than left pending, which keeps frozen installs in CI and Docker quiet.
+permissions:
+  '@tanstack/svelte-table':
+    skills: false
+
+peerDependencyRules:
+  allowedVersions:
+    # runed (through bits-ui) declares an optional peer on SvelteKit 2. Only its `runed/kit` entry
+    # point touches SvelteKit, and nothing here imports it. Remove once runed accepts SvelteKit 3.
+    runed>@sveltejs/kit: '3'
+    # openapi-typescript's latest release still declares TypeScript 5. It only prints the API types
+    # (`pnpm api:types`), which TypeScript 6 does as before.
+    openapi-typescript>typescript: '6'

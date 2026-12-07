@@ -1,21 +1,21 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
 	import { Plus } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import * as Select from '$lib/components/ui/select';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import ConfirmAction from '$lib/components/admin/confirm-action.svelte';
-	import Field from '$lib/components/admin/field.svelte';
-	import FormSheet from '$lib/components/admin/form-sheet.svelte';
-	import ResourcePicker from '$lib/components/admin/resource-picker.svelte';
-	import RowActions from '$lib/components/admin/row-actions.svelte';
-	import LoadError from '$lib/components/load-error.svelte';
-	import { adminApi, isRecordable } from '$lib/admin/api';
-	import type { Metric, MetricType } from '$lib/api/types';
-	import { formatDate, formatRelative, METRIC_ORDER, metricLabel, whole } from '$lib/format';
-	import { query } from '$lib/query.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import ConfirmAction from '#lib/components/admin/confirm-action.svelte';
+	import Field from '#lib/components/admin/field.svelte';
+	import FormSheet from '#lib/components/admin/form-sheet.svelte';
+	import ResourcePicker from '#lib/components/admin/resource-picker.svelte';
+	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import LoadError from '#lib/components/load-error.svelte';
+	import { adminApi, isRecordable } from '#lib/admin/api.ts';
+	import type { Metric, MetricType } from '#lib/api/types.ts';
+	import { formatDate, formatRelative, METRIC_ORDER, metricLabel, whole } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
 
 	/**
 	 * The newest readings, for correcting one by hand or recording one no collector can.
@@ -99,8 +99,10 @@
 							<td class="numeric px-4 py-2 text-right">{whole(metric.reading)}</td>
 							<td
 								class="px-4 py-2 text-right text-muted-foreground"
-								title={formatDate(metric.recordedAt)}>{formatRelative(metric.recordedAt)}</td
+								title={formatDate(metric.recordedAt)}
 							>
+								{formatRelative(metric.recordedAt)}
+							</td>
 							<td class="px-2 py-1 text-right">
 								<RowActions
 									label="{name} {metricLabel(metric.type ?? '')}"
@@ -120,11 +122,11 @@
 							</td>
 						</tr>
 					{:else}
-						<tr
-							><td colspan="5" class="px-4 py-10 text-center text-muted-foreground"
-								>No readings yet.</td
-							></tr
-						>
+						<tr>
+							<td colspan="5" class="px-4 py-10 text-center text-muted-foreground">
+								No readings yet.
+							</td>
+						</tr>
 					{/each}
 				</tbody>
 			</table>

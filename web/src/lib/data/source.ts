@@ -1,6 +1,6 @@
-import { api } from '$lib/api/client';
-import type { MetricType } from '$lib/api/types';
-import { METRIC_ORDER } from '$lib/format';
+import { api } from '#lib/api/client.ts';
+import type { MetricType } from '#lib/api/types.ts';
+import { METRIC_ORDER } from '#lib/format.ts';
 import type { ResourcePage, ResourceQuery, Scope, Series, Summary } from './types';
 
 /**

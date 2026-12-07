@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import * as Sheet from '$lib/components/ui/sheet';
-	import { Button } from '$lib/components/ui/button';
-	import { ApiError } from '$lib/api/client';
+	import * as Sheet from '#lib/components/ui/sheet/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { ApiError } from '#lib/api/client.ts';
 
 	/**
 	 * A create or edit form in a side sheet, so the table it changes stays in view behind it.

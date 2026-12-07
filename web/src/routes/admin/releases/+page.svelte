@@ -1,21 +1,21 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
 	import { Plus, Search } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import * as Select from '$lib/components/ui/select';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import ConfirmAction from '$lib/components/admin/confirm-action.svelte';
-	import Field from '$lib/components/admin/field.svelte';
-	import FormSheet from '$lib/components/admin/form-sheet.svelte';
-	import ResourcePicker from '$lib/components/admin/resource-picker.svelte';
-	import RowActions from '$lib/components/admin/row-actions.svelte';
-	import LoadError from '$lib/components/load-error.svelte';
-	import { adminApi } from '$lib/admin/api';
-	import type { Release } from '$lib/api/types';
-	import { pluralize } from '$lib/format';
-	import { query } from '$lib/query.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import ConfirmAction from '#lib/components/admin/confirm-action.svelte';
+	import Field from '#lib/components/admin/field.svelte';
+	import FormSheet from '#lib/components/admin/form-sheet.svelte';
+	import ResourcePicker from '#lib/components/admin/resource-picker.svelte';
+	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import LoadError from '#lib/components/load-error.svelte';
+	import { adminApi } from '#lib/admin/api.ts';
+	import type { Release } from '#lib/api/types.ts';
+	import { pluralize } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
 
 	/** Published versions, recorded by hand to month precision, which is what the API stores. */
 	const data = query(async () => {
@@ -116,15 +116,15 @@
 				<tbody>
 					{#each rows as release (release.id)}
 						<tr class="border-t">
-							<td class="max-w-64 truncate px-4 py-2 font-medium" title={release.resourceName}
-								>{release.resourceName}</td
-							>
-							<td class="max-w-48 truncate px-4 py-2 font-mono text-xs" title={release.version}
-								>{release.version}</td
-							>
-							<td class="px-4 py-2 text-right text-muted-foreground"
-								>{monthYear(release.releasedAt)}</td
-							>
+							<td class="max-w-64 truncate px-4 py-2 font-medium" title={release.resourceName}>
+								{release.resourceName}
+							</td>
+							<td class="max-w-48 truncate px-4 py-2 font-mono text-xs" title={release.version}>
+								{release.version}
+							</td>
+							<td class="px-4 py-2 text-right text-muted-foreground">
+								{monthYear(release.releasedAt)}
+							</td>
 							<td class="px-2 py-1 text-right">
 								<RowActions
 									label="{release.resourceName} {release.version}"
@@ -140,11 +140,11 @@
 							</td>
 						</tr>
 					{:else}
-						<tr
-							><td colspan="4" class="px-4 py-10 text-center text-muted-foreground"
-								>{filter ? 'Nothing matches.' : 'No releases recorded.'}</td
-							></tr
-						>
+						<tr>
+							<td colspan="4" class="px-4 py-10 text-center text-muted-foreground">
+								{filter ? 'Nothing matches.' : 'No releases recorded.'}
+							</td>
+						</tr>
 					{/each}
 				</tbody>
 			</table>
@@ -192,9 +192,9 @@
 	<div class="grid grid-cols-2 gap-3">
 		<Field id="release-month" label="Month">
 			<Select.Root type="single" bind:value={month}>
-				<Select.Trigger id="release-month" class="w-full"
-					>{MONTHS[Number(month) - 1]}</Select.Trigger
-				>
+				<Select.Trigger id="release-month" class="w-full">
+					{MONTHS[Number(month) - 1]}
+				</Select.Trigger>
 				<Select.Content>
 					{#each MONTHS as label, i (label)}<Select.Item value={String(i + 1)} {label} />{/each}
 				</Select.Content>

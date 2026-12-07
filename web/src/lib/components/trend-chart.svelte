@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { Point } from '$lib/data/types';
+	import type { Point } from '#lib/data/types.ts';
 
 	export interface TrendSeries {
 		key: string;
@@ -10,9 +10,9 @@
 </script>
 
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { scaleLinear, scaleUtc } from 'd3-scale';
-	import { compact, formatDate, formatShortDate, whole } from '$lib/format';
+	import { compact, formatDate, formatShortDate, whole } from '#lib/format.ts';
 
 	/**
 	 * Totals over time, one line per series on a single y-axis.
@@ -184,16 +184,20 @@
 						y={y(tick)}
 						dy="0.32em"
 						text-anchor="end"
-						class="numeric fill-muted-foreground text-[11px]">{compact(tick)}</text
+						class="numeric fill-muted-foreground text-[11px]"
 					>
+						{compact(tick)}
+					</text>
 				{/each}
 				{#each xTicks as tick (tick.getTime())}
 					<text
 						x={x(tick)}
 						y={height - 6}
 						text-anchor="middle"
-						class="fill-muted-foreground text-[11px]">{formatShortDate(tick)}</text
+						class="fill-muted-foreground text-[11px]"
 					>
+						{formatShortDate(tick)}
+					</text>
 				{/each}
 
 				{#each drawn as s (s.key)}

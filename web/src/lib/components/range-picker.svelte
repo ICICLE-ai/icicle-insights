@@ -1,6 +1,6 @@
 <script lang="ts">
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import { RANGES, rangeID, setParams } from '$lib/scope.svelte';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
+	import { RANGES, rangeID, setParams } from '#lib/scope.svelte.ts';
 
 	/** The date range, first in the filter row because it is the filter everyone reaches for. */
 	const short: Record<string, string> = { '30d': '30d', '90d': '90d', '6m': '6m', '1y': '1y' };
@@ -15,8 +15,8 @@
 	aria-label="Date range"
 >
 	{#each RANGES as range (range.id)}
-		<ToggleGroup.Item value={range.id} aria-label="Last {range.label}" class="px-2.5 text-xs"
-			>{short[range.id]}</ToggleGroup.Item
-		>
+		<ToggleGroup.Item value={range.id} aria-label="Last {range.label}" class="px-2.5 text-xs">
+			{short[range.id]}
+		</ToggleGroup.Item>
 	{/each}
 </ToggleGroup.Root>

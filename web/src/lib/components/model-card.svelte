@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { Platform, Resource } from '$lib/api/types';
-	import type { ResourceRow } from '$lib/data/types';
-	import type { ProvenanceNode } from '$lib/data/provenance';
-	import { compact, kindLabel, platformColor, platformLabel, whole } from '$lib/format';
-	import { withScope } from '$lib/scope.svelte';
+	import type { Platform, Resource } from '#lib/api/types.ts';
+	import type { ResourceRow } from '#lib/data/types.ts';
+	import type { ProvenanceNode } from '#lib/data/provenance.ts';
+	import { compact, kindLabel, platformColor, platformLabel, whole } from '#lib/format.ts';
+	import { withScope } from '#lib/scope.svelte.ts';
 
 	/**
 	 * One model or dataset as a card: what it is, who made it, how it's used, and where else it's
@@ -84,8 +84,10 @@
 			<!-- Truncated: some Patra versions are whole checkpoint filenames. -->
 			<span
 				class="max-w-28 shrink-0 truncate rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
-				title={card.version}>{card.version}</span
+				title={card.version}
 			>
+				{card.version}
+			</span>
 		{/if}
 	</header>
 

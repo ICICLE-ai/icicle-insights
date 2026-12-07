@@ -1,6 +1,6 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
-	import { cn, type WithElementRef } from '$lib/utils.js';
+	import TableViewport from '#lib/components/table-viewport.svelte';
+	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLTableAttributes } from 'svelte/elements';
 
 	let {

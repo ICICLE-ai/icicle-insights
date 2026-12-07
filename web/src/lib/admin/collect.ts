@@ -1,5 +1,5 @@
-import type { Account, Platform } from '$lib/api/types';
-import { platformLabel } from '$lib/format';
+import type { Account, Platform } from '#lib/api/types.ts';
+import { platformLabel } from '#lib/format.ts';
 
 /**
  * Whether each platform is collected at all, from `Platform.hasCollector` on the server.

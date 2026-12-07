@@ -1,20 +1,20 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
 	import { Plus, ShieldCheck } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import ConfirmAction from '$lib/components/admin/confirm-action.svelte';
-	import Field from '$lib/components/admin/field.svelte';
-	import FormSheet from '$lib/components/admin/form-sheet.svelte';
-	import RowActions from '$lib/components/admin/row-actions.svelte';
-	import LoadError from '$lib/components/load-error.svelte';
-	import { adminApi } from '$lib/admin/api';
-	import type { Admin } from '$lib/api/types';
-	import { auth } from '$lib/auth.svelte';
-	import { formatDate } from '$lib/format';
-	import { query } from '$lib/query.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import ConfirmAction from '#lib/components/admin/confirm-action.svelte';
+	import Field from '#lib/components/admin/field.svelte';
+	import FormSheet from '#lib/components/admin/form-sheet.svelte';
+	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import LoadError from '#lib/components/load-error.svelte';
+	import { adminApi } from '#lib/admin/api.ts';
+	import type { Admin } from '#lib/api/types.ts';
+	import { auth } from '#lib/auth.svelte.ts';
+	import { formatDate } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
 
 	/**
 	 * Who can change things. The root administrator comes from the deployment's environment and is
@@ -63,19 +63,22 @@
 									<span class="max-w-48 truncate" title={admin.username}>{admin.username}</span>
 									{#if admin.isRoot}<span
 											class="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground"
-											><ShieldCheck class="size-3.5" />Root</span
-										>{/if}
+										>
+											<ShieldCheck class="size-3.5" />Root
+										</span>{/if}
 									{#if admin.username === auth.claims.username}<span
-											class="text-xs font-normal text-muted-foreground">(you)</span
-										>{/if}
+											class="text-xs font-normal text-muted-foreground"
+										>
+											(you)
+										</span>{/if}
 								</span>
 							</td>
-							<td class="max-w-64 truncate px-4 py-2 text-muted-foreground" title={admin.addedBy}
-								>{admin.isRoot ? 'Deployment environment' : admin.addedBy}</td
-							>
-							<td class="px-4 py-2 text-right text-muted-foreground"
-								>{admin.isRoot ? '—' : formatDate(admin.createdAt)}</td
-							>
+							<td class="max-w-64 truncate px-4 py-2 text-muted-foreground" title={admin.addedBy}>
+								{admin.isRoot ? 'Deployment environment' : admin.addedBy}
+							</td>
+							<td class="px-4 py-2 text-right text-muted-foreground">
+								{admin.isRoot ? '—' : formatDate(admin.createdAt)}
+							</td>
 							<td class="px-2 py-1 text-right">
 								<RowActions
 									label={admin.username ?? 'administrator'}

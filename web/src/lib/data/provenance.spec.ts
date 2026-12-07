@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Platform, Resource } from '$lib/api/types';
+import type { Platform, Resource } from '#lib/api/types.ts';
 import { buildProvenance } from './provenance';
 
 const platforms = new Map<string, Platform>([

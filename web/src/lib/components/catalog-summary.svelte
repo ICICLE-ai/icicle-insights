@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PlatformDot from './platform-dot.svelte';
-	import type { Catalog } from '$lib/data/catalog';
-	import { kindPlural, whole } from '$lib/format';
+	import type { Catalog } from '#lib/data/catalog.ts';
+	import { kindPlural, whole } from '#lib/format.ts';
 
 	/**
 	 * What is being measured: resources by kind, and by platform.

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { platformColor, platformLabel } from '$lib/format';
+	import { platformColor, platformLabel } from '#lib/format.ts';
 
 	/** A platform's name with its fixed series colour beside it — identity never rests on colour. */
 	let { platform }: { platform: string | null | undefined } = $props();

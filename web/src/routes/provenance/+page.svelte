@@ -1,15 +1,15 @@
 <script lang="ts">
-	import PagedCollection from '$lib/components/paged-collection.svelte';
-	import TableViewport from '$lib/components/table-viewport.svelte';
-	import * as Card from '$lib/components/ui/card';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import LoadError from '$lib/components/load-error.svelte';
-	import PlatformDot from '$lib/components/platform-dot.svelte';
-	import { loadCatalog } from '$lib/data/catalog';
-	import { buildProvenance, type ProvenanceNode } from '$lib/data/provenance';
-	import { platformColor, platformLabel, pluralize } from '$lib/format';
-	import { query } from '$lib/query.svelte';
-	import { platformParam, withScope } from '$lib/scope.svelte';
+	import PagedCollection from '#lib/components/paged-collection.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import LoadError from '#lib/components/load-error.svelte';
+	import PlatformDot from '#lib/components/platform-dot.svelte';
+	import { loadCatalog } from '#lib/data/catalog.ts';
+	import { buildProvenance, type ProvenanceNode } from '#lib/data/provenance.ts';
+	import { platformColor, platformLabel, pluralize } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
+	import { platformParam, withScope } from '#lib/scope.svelte.ts';
 
 	/**
 	 * The same artifact on several registries, as Patra recorded it. One card per artifact.
@@ -73,12 +73,12 @@
 									class="-mx-2 flex flex-col gap-1 rounded-lg border-l-[3px] px-3 py-1.5 hover:bg-muted/50"
 									style="border-left-color:{platformColor(cluster.hub.platform)}"
 								>
-									<span class="leading-snug font-medium [overflow-wrap:anywhere]"
-										>{cluster.hub.name}</span
-									>
-									<span class="text-xs text-muted-foreground"
-										><PlatformDot platform={cluster.hub.platform} /></span
-									>
+									<span class="leading-snug font-medium [overflow-wrap:anywhere]">
+										{cluster.hub.name}
+									</span>
+									<span class="text-xs text-muted-foreground">
+										<PlatformDot platform={cluster.hub.platform} />
+									</span>
 								</a>
 								<div class="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
 									Also registered as
@@ -95,9 +95,9 @@
 												style="border-left-color:{platformColor(other.platform)}"
 											>
 												<span class="truncate">{other.name}</span>
-												<span class="shrink-0 text-xs text-muted-foreground"
-													>{platformLabel(other.platform)}</span
-												>
+												<span class="shrink-0 text-xs text-muted-foreground">
+													{platformLabel(other.platform)}
+												</span>
 											</a>
 										</li>
 									{/each}
@@ -110,32 +110,33 @@
 		</PagedCollection>
 
 		<details class="text-sm">
-			<summary class="cursor-pointer text-xs text-muted-foreground hover:text-foreground"
-				>Show every link as a table</summary
-			>
+			<summary class="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+				Show every link as a table
+			</summary>
 			<TableViewport label="Every recorded cross-registry link" class="mt-2">
 				<table class="w-full text-sm">
 					<caption class="sr-only">Every recorded cross-registry link</caption>
 					<thead class="bg-muted text-xs text-muted-foreground">
-						<tr
-							><th scope="col" class="px-3 py-2 text-left font-medium">Recorded by</th><th
+						<tr>
+							<th scope="col" class="px-3 py-2 text-left font-medium">Recorded by</th><th
 								scope="col"
-								class="px-3 py-2 text-left font-medium">Names</th
-							></tr
-						>
+								class="px-3 py-2 text-left font-medium"
+							>
+								Names
+							</th>
+						</tr>
 					</thead>
 					<tbody>
 						{#each data.data.links as link (`${link.from.id}-${link.to.id}`)}
 							<tr class="border-t">
-								<td class="max-w-64 px-3 py-1.5 [overflow-wrap:anywhere]"
-									>{link.from.name}
-									<span class="text-muted-foreground">({platformLabel(link.from.platform)})</span
-									></td
-								>
-								<td class="max-w-64 px-3 py-1.5 [overflow-wrap:anywhere]"
-									>{link.to.name}
-									<span class="text-muted-foreground">({platformLabel(link.to.platform)})</span></td
-								>
+								<td class="max-w-64 px-3 py-1.5 [overflow-wrap:anywhere]">
+									{link.from.name}
+									<span class="text-muted-foreground">({platformLabel(link.from.platform)})</span>
+								</td>
+								<td class="max-w-64 px-3 py-1.5 [overflow-wrap:anywhere]">
+									{link.to.name}
+									<span class="text-muted-foreground">({platformLabel(link.to.platform)})</span>
+								</td>
 							</tr>
 						{/each}
 					</tbody>

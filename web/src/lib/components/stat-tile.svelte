@@ -1,8 +1,8 @@
 <script lang="ts">
 	import Delta from './delta.svelte';
 	import Sparkline from './sparkline.svelte';
-	import type { Tile } from '$lib/data/types';
-	import { compact, metricLabel, whole } from '$lib/format';
+	import type { Tile } from '#lib/data/types.ts';
+	import { compact, metricLabel, whole } from '#lib/format.ts';
 
 	/**
 	 * One metric's standing: the value, its change over the range, and a sparkline.
@@ -22,9 +22,9 @@
 {#snippet body()}
 	<span class="truncate text-xs text-muted-foreground">{label}</span>
 	<span class="flex flex-wrap items-baseline gap-x-2">
-		<span class="text-2xl font-semibold tracking-tight" title={whole(tile.current)}
-			>{compact(tile.current)}</span
-		>
+		<span class="text-2xl font-semibold tracking-tight" title={whole(tile.current)}>
+			{compact(tile.current)}
+		</span>
 		<Delta current={tile.current} start={tile.atStart} mode="percent" />
 	</span>
 	{#if tile.series.length > 1}

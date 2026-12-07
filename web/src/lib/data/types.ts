@@ -1,5 +1,5 @@
-import type { MetricType, Platform, ResourceType } from '$lib/api/types';
-import type { MetricKind } from '$lib/format';
+import type { MetricType, Platform, ResourceType } from '#lib/api/types.ts';
+import type { MetricKind } from '#lib/format.ts';
 
 /**
  * The view models every screen renders. Shaped exactly like the server's `/api/insights/*`

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { Check, ChevronsUpDown, Layers } from '@lucide/svelte';
-	import * as Command from '$lib/components/ui/command';
-	import * as Popover from '$lib/components/ui/popover';
-	import { Button } from '$lib/components/ui/button';
+	import * as Command from '#lib/components/ui/command/index.ts';
+	import * as Popover from '#lib/components/ui/popover/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import PlatformDot from './platform-dot.svelte';
-	import type { Catalog } from '$lib/data/catalog';
-	import { kindLabel, platformLabel, pluralize } from '$lib/format';
-	import { platformParam, setParams, withScope } from '$lib/scope.svelte';
+	import type { Catalog } from '#lib/data/catalog.ts';
+	import { kindLabel, platformLabel, pluralize } from '#lib/format.ts';
+	import { platformParam, setParams, withScope } from '#lib/scope.svelte.ts';
 
 	/**
 	 * One control for "what am I looking at": everything, one platform, or a jump to one resource.
@@ -62,14 +62,14 @@
 					{/if}
 				</span>
 				<span class="flex items-center gap-1 text-xs text-muted-foreground">
-					<span class="hidden sm:inline"
-						>{catalog
+					<span class="hidden sm:inline">
+						{catalog
 							? pluralize(
 									current ? (counts.get(current) ?? 0) : catalog.resources.length,
 									'resource'
 								)
-							: ''}</span
-					>
+							: ''}
+					</span>
 					<ChevronsUpDown class="size-3.5" />
 				</span>
 			</Button>

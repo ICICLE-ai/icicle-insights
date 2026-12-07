@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatPercent, percentChange, signed } from '$lib/format';
+	import { formatPercent, percentChange, signed } from '#lib/format.ts';
 
 	/**
 	 * Change over the selected range, signed and coloured by direction.

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import * as Card from '$lib/components/ui/card';
-	import * as Select from '$lib/components/ui/select';
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import LoadError from '$lib/components/load-error.svelte';
-	import ResourceTable from '$lib/components/resource-table.svelte';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import type { MetricType, ResourceType } from '$lib/api/types';
-	import { source } from '$lib/data/source';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
+	import LoadError from '#lib/components/load-error.svelte';
+	import ResourceTable from '#lib/components/resource-table.svelte';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import type { MetricType, ResourceType } from '#lib/api/types.ts';
+	import { source } from '#lib/data/source.ts';
 	import {
 		isMetricType,
 		kindPlural,
@@ -15,9 +15,9 @@
 		metricKind,
 		metricLabel,
 		platformLabel
-	} from '$lib/format';
-	import { query } from '$lib/query.svelte';
-	import { platformParam, rangeLabel, scope, setParams } from '$lib/scope.svelte';
+	} from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
+	import { platformParam, rangeLabel, scope, setParams } from '#lib/scope.svelte.ts';
 
 	/**
 	 * The whole catalog in scope as one table, including resources no collector reports on yet

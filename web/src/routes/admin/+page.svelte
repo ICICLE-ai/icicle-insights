@@ -1,15 +1,15 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
-	import ConfirmAction from '$lib/components/admin/confirm-action.svelte';
+	import ConfirmAction from '#lib/components/admin/confirm-action.svelte';
 	import { CircleAlert, CircleCheck, TriangleAlert, RefreshCw } from '@lucide/svelte';
-	import * as Card from '$lib/components/ui/card';
-	import { Button } from '$lib/components/ui/button';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import LoadError from '$lib/components/load-error.svelte';
-	import { adminApi } from '$lib/admin/api';
-	import { formatDate, formatRelative, metricLabel, whole } from '$lib/format';
-	import { query } from '$lib/query.svelte';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import LoadError from '#lib/components/load-error.svelte';
+	import { adminApi } from '#lib/admin/api.ts';
+	import { formatDate, formatRelative, metricLabel, whole } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
 
 	/**
 	 * Is collection healthy? The queue and the scheduler's heartbeat say whether work is flowing;
@@ -166,13 +166,15 @@
 												{failure.severity}
 											</span>
 										</td>
-										<td class="max-w-64 truncate px-3 py-2 font-medium" title={failure.subject}
-											>{failure.subject}</td
-										>
+										<td class="max-w-64 truncate px-3 py-2 font-medium" title={failure.subject}>
+											{failure.subject}
+										</td>
 										<td
 											class="max-w-48 truncate px-3 py-2 text-muted-foreground"
-											title={failure.job}>{failure.job}</td
+											title={failure.job}
 										>
+											{failure.job}
+										</td>
 										<td class="px-3 py-2">
 											<button
 												type="button"
@@ -192,8 +194,10 @@
 										</td>
 										<td
 											class="px-3 py-2 text-right text-xs whitespace-nowrap text-muted-foreground"
-											title={formatDate(failure.failedAt)}>{formatRelative(failure.failedAt)}</td
+											title={formatDate(failure.failedAt)}
 										>
+											{formatRelative(failure.failedAt)}
+										</td>
 										<td class="px-3 py-2 text-right">
 											<Button
 												variant="ghost"
@@ -217,10 +221,10 @@
 		<Card.Root>
 			<Card.Header>
 				<Card.Title>Watermarks</Card.Title>
-				<Card.Description
-					>How far each rolling metric has been folded into its all-time total. Days after this are
-					not yet counted.</Card.Description
-				>
+				<Card.Description>
+					How far each rolling metric has been folded into its all-time total. Days after this are
+					not yet counted.
+				</Card.Description>
 			</Card.Header>
 			<Card.Content>
 				{#if watermarks.length === 0}
@@ -242,9 +246,9 @@
 							<tbody>
 								{#each [...watermarks].sort( (a, b) => a.countedThrough.localeCompare(b.countedThrough) ) as mark (mark.id ?? mark.resourceID + mark.type)}
 									<tr class="border-t">
-										<td class="max-w-64 truncate px-3 py-1.5" title={mark.resourceName}
-											>{mark.resourceName}</td
-										>
+										<td class="max-w-64 truncate px-3 py-1.5" title={mark.resourceName}>
+											{mark.resourceName}
+										</td>
 										<td class="px-3 py-1.5 text-muted-foreground">{metricLabel(mark.type)}</td>
 										<td class="px-3 py-1.5 text-right">{formatDate(mark.countedThrough)}</td>
 									</tr>
