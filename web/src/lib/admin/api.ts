@@ -1,4 +1,4 @@
-import { api } from '$lib/api/client';
+import { api } from '#lib/api/client.ts';
 import type {
 	Account,
 	Admin,
@@ -14,8 +14,8 @@ import type {
 	ServiceTokenMinted,
 	Vault,
 	WatermarkInsight
-} from '$lib/api/types';
-import { invalidateCatalog } from '$lib/data/catalog';
+} from '#lib/api/types.ts';
+import { invalidateCatalog } from '#lib/data/catalog.ts';
 
 /**
  * Every call the admin console makes. Reads are fresh on each screen visit; any write that

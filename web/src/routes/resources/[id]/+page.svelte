@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { ArrowLeft, ExternalLink } from '@lucide/svelte';
-	import * as Card from '$lib/components/ui/card';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import LoadError from '$lib/components/load-error.svelte';
-	import PlatformDot from '$lib/components/platform-dot.svelte';
-	import StatTile from '$lib/components/stat-tile.svelte';
-	import TrendChart from '$lib/components/trend-chart.svelte';
-	import { loadCatalog } from '$lib/data/catalog';
-	import { buildProvenance } from '$lib/data/provenance';
-	import { source } from '$lib/data/source';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import LoadError from '#lib/components/load-error.svelte';
+	import PlatformDot from '#lib/components/platform-dot.svelte';
+	import StatTile from '#lib/components/stat-tile.svelte';
+	import TrendChart from '#lib/components/trend-chart.svelte';
+	import { loadCatalog } from '#lib/data/catalog.ts';
+	import { buildProvenance } from '#lib/data/provenance.ts';
+	import { source } from '#lib/data/source.ts';
 	import {
 		compact,
 		formatDate,
@@ -20,10 +20,10 @@
 		metricLabel,
 		platformColor,
 		pluralize
-	} from '$lib/format';
-	import { platformURL } from '$lib/links';
-	import { query } from '$lib/query.svelte';
-	import { bucketFor, rangeLabel, scope, withScope } from '$lib/scope.svelte';
+	} from '#lib/format.ts';
+	import { platformURL } from '#lib/links.ts';
+	import { query } from '#lib/query.svelte.ts';
+	import { bucketFor, rangeLabel, scope, withScope } from '#lib/scope.svelte.ts';
 
 	/**
 	 * One resource: its numbers, a small chart per metric, its releases, and the other registries
@@ -78,11 +78,11 @@
 	});
 </script>
 
-<svelte:head
-	><title
+<svelte:head>
+	<title
 		>{data.data && !data.data.missing ? data.data.resource.name : 'Resource'} · ICICLE Insights</title
-	></svelte:head
->
+	>
+</svelte:head>
 
 <div class="flex flex-col gap-6">
 	<a
@@ -209,15 +209,17 @@
 					aria-label="Lifetime totals"
 					class="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm"
 				>
-					<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
-						>Lifetime</span
-					>
+					<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+						Lifetime
+					</span>
 					{#each view.lifetime as tile (tile.type)}
-						<span class="flex items-baseline gap-1.5"
-							><span class="font-semibold">{compact(tile.current)}</span><span
-								class="text-muted-foreground">{METRICS[tile.type].short.toLowerCase()}</span
-							></span
-						>
+						<span class="flex items-baseline gap-1.5">
+							<span class="font-semibold">{compact(tile.current)}</span><span
+								class="text-muted-foreground"
+							>
+								{METRICS[tile.type].short.toLowerCase()}
+							</span>
+						</span>
 					{/each}
 				</section>
 			{/if}
@@ -250,11 +252,9 @@
 				<Card.Root>
 					<Card.Header>
 						<Card.Title class="text-sm">Releases</Card.Title>
-						<Card.Description
-							>{view.releases.length
-								? pluralize(view.releases.length, 'release')
-								: 'None recorded'}</Card.Description
-						>
+						<Card.Description>
+							{view.releases.length ? pluralize(view.releases.length, 'release') : 'None recorded'}
+						</Card.Description>
 					</Card.Header>
 					{#if view.releases.length}
 						<Card.Content>
@@ -268,9 +268,9 @@
 								{#each view.releases as release (release.id)}
 									<li class="flex items-center justify-between gap-3 py-1.5">
 										<span class="min-w-0 font-mono text-xs">{release.version}</span>
-										<span class="text-xs text-muted-foreground"
-											>{formatDate(release.releasedAt)}</span
-										>
+										<span class="text-xs text-muted-foreground">
+											{formatDate(release.releasedAt)}
+										</span>
 									</li>
 								{/each}
 							</ul>
@@ -297,8 +297,10 @@
 									<li class="flex items-center justify-between gap-3">
 										<a
 											href={withScope(`/resources/${link.id}`, ['range'])}
-											class="truncate font-medium hover:underline">{link.name}</a
+											class="truncate font-medium hover:underline"
 										>
+											{link.name}
+										</a>
 										<PlatformDot platform={link.platform} />
 									</li>
 								{/each}

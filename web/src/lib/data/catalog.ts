@@ -1,6 +1,6 @@
-import { api } from '$lib/api/client';
-import type { Account, Platform, Release, Resource } from '$lib/api/types';
-import { PLATFORM_ORDER } from '$lib/format';
+import { api } from '#lib/api/client.ts';
+import type { Account, Platform, Release, Resource } from '#lib/api/types.ts';
+import { PLATFORM_ORDER } from '#lib/format.ts';
 import type { Scope } from './types';
 
 /**

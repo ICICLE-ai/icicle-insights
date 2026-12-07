@@ -1,4 +1,4 @@
-import type { Platform, Resource } from '$lib/api/types';
+import type { Platform, Resource } from '#lib/api/types.ts';
 
 /**
  * Groups resources that are the same real artifact on different registries.

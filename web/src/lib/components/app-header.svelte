@@ -2,12 +2,12 @@
 	import { page } from '$app/state';
 	import { Moon, Sun, ShieldCheck } from '@lucide/svelte';
 	import { mode, toggleMode } from 'mode-watcher';
-	import { Button } from '$lib/components/ui/button';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import RangePicker from './range-picker.svelte';
 	import ScopePicker from './scope-picker.svelte';
-	import { auth } from '$lib/auth.svelte';
-	import type { Catalog } from '$lib/data/catalog';
-	import { withScope } from '$lib/scope.svelte';
+	import { auth } from '#lib/auth.svelte.ts';
+	import type { Catalog } from '#lib/data/catalog.ts';
+	import { withScope } from '#lib/scope.svelte.ts';
 
 	/**
 	 * The one filter row plus navigation. Filters sit above everything they scope and apply to every
@@ -68,8 +68,9 @@
 			<a
 				href="/"
 				class="border-b-2 border-transparent py-2.5 text-muted-foreground hover:text-foreground"
-				>← Public dashboard</a
 			>
+				← Public dashboard
+			</a>
 		{:else}
 			{#each NAV as item (item.href)}
 				<a

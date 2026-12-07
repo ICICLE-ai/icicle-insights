@@ -1,4 +1,4 @@
-import type { Platform, ResourceType } from '$lib/api/types';
+import type { Platform, ResourceType } from '#lib/api/types.ts';
 
 /**
  * The resource's own page on its platform, or null where the platform has no stable public URL

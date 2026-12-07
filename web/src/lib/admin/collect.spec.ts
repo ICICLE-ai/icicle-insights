@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Platform } from '$lib/api/types';
+import type { Platform } from '#lib/api/types.ts';
 import { collectBlockedReason, HAS_COLLECTOR } from './collect';
 
 describe('collectBlockedReason', () => {

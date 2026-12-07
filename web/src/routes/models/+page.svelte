@@ -1,19 +1,19 @@
 <script lang="ts">
-	import PagedCollection from '$lib/components/paged-collection.svelte';
+	import PagedCollection from '#lib/components/paged-collection.svelte';
 	import { page } from '$app/state';
 	import { Search } from '@lucide/svelte';
-	import { Input } from '$lib/components/ui/input';
-	import * as Select from '$lib/components/ui/select';
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import LoadError from '$lib/components/load-error.svelte';
-	import ModelCard from '$lib/components/model-card.svelte';
-	import { loadCatalog, scopedResourceIDs } from '$lib/data/catalog';
-	import { buildProvenance } from '$lib/data/provenance';
-	import { source } from '$lib/data/source';
-	import { compact, platformLabel, pluralize } from '$lib/format';
-	import { query } from '$lib/query.svelte';
-	import { platformParam, scope, setParams } from '$lib/scope.svelte';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import LoadError from '#lib/components/load-error.svelte';
+	import ModelCard from '#lib/components/model-card.svelte';
+	import { loadCatalog, scopedResourceIDs } from '#lib/data/catalog.ts';
+	import { buildProvenance } from '#lib/data/provenance.ts';
+	import { source } from '#lib/data/source.ts';
+	import { compact, platformLabel, pluralize } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
+	import { platformParam, scope, setParams } from '#lib/scope.svelte.ts';
 
 	/**
 	 * The institute's models and datasets as a browsable gallery — the view people asked for by
@@ -151,9 +151,9 @@
 	const described = $derived(all.some((m) => m.resource.card));
 </script>
 
-<svelte:head
-	><title>{kind === 'model' ? 'Models' : 'Datasets'} · ICICLE Insights</title></svelte:head
->
+<svelte:head>
+	<title>{kind === 'model' ? 'Models' : 'Datasets'} · ICICLE Insights</title>
+</svelte:head>
 
 <div class="flex flex-col gap-6">
 	<div class="flex flex-wrap items-end justify-between gap-3">
@@ -182,12 +182,12 @@
 				value && setParams({ kind: value === 'model' ? null : value, category: null })}
 			aria-label="Show models or datasets"
 		>
-			<ToggleGroup.Item value="model" class="px-3 text-xs"
-				>Models {data.data ? `(${counts.model})` : ''}</ToggleGroup.Item
-			>
-			<ToggleGroup.Item value="dataset" class="px-3 text-xs"
-				>Datasets {data.data ? `(${counts.dataset})` : ''}</ToggleGroup.Item
-			>
+			<ToggleGroup.Item value="model" class="px-3 text-xs">
+				Models {data.data ? `(${counts.model})` : ''}
+			</ToggleGroup.Item>
+			<ToggleGroup.Item value="dataset" class="px-3 text-xs">
+				Datasets {data.data ? `(${counts.dataset})` : ''}
+			</ToggleGroup.Item>
 		</ToggleGroup.Root>
 	</div>
 
@@ -234,9 +234,9 @@
 				value={sort}
 				onValueChange={(value) => setParams({ sort: value === 'deployed' ? null : value })}
 			>
-				<Select.Trigger size="sm" class="ml-auto min-w-40" aria-label="Sort"
-					>{SORTS[sort]}</Select.Trigger
-				>
+				<Select.Trigger size="sm" class="ml-auto min-w-40" aria-label="Sort">
+					{SORTS[sort]}
+				</Select.Trigger>
 				<Select.Content>
 					{#each Object.entries(SORTS) as [value, label] (value)}<Select.Item
 							{value}

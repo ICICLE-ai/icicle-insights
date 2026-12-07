@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { Check, ChevronsUpDown } from '@lucide/svelte';
-	import * as Command from '$lib/components/ui/command';
-	import * as Popover from '$lib/components/ui/popover';
-	import { Button } from '$lib/components/ui/button';
-	import type { Resource } from '$lib/api/types';
-	import { kindLabel } from '$lib/format';
+	import * as Command from '#lib/components/ui/command/index.ts';
+	import * as Popover from '#lib/components/ui/popover/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import type { Resource } from '#lib/api/types.ts';
+	import { kindLabel } from '#lib/format.ts';
 
 	/** A searchable resource chooser for forms — a plain select is unusable at a hundred-plus rows. */
 	let {

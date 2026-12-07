@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Label } from '$lib/components/ui/label';
+	import { Label } from '#lib/components/ui/label/index.ts';
 
 	/** A form field: label, control, and a hint that says what the server will accept. */
 	let {

@@ -4,15 +4,16 @@ How the dashboard in `web/` is built and why. For developers changing it.
 
 ## A static app served by the API
 
-The dashboard is a SvelteKit application compiled to static files. There is no Node or Bun server
-in production. The Swift API serves the files from `Public/` and answers every unknown non-API path
+The dashboard is a SvelteKit 3 application compiled to static files. There is no Node server in
+production. The Swift API serves the files from `Public/` and answers every unknown non-API path
 with `index.html`, so deep links work.
 
 Everything on screen comes from the API at request time, so there is nothing to prerender. Serving
 from the same origin also means no CORS setup, and one image to deploy.
 
-Bun runs the toolchain: installing packages, the Vite dev server, type checks, tests and the build.
-Packages are pinned by `bun.lock` and installed with `--frozen-lockfile` in CI and in the Docker build.
+Node runs the toolchain and pnpm manages packages: the Vite dev server, type checks, tests and the
+build. Packages are pinned by `pnpm-lock.yaml` and installed with `--frozen-lockfile` in CI and in
+the Docker build. Dependabot opens a weekly pull request for them, as it does for the Swift packages.
 
 ## Figures are totalled on the server
 
@@ -56,7 +57,7 @@ dashboard which parent may hand it a token. See
 ## Types come from the API
 
 `web/src/lib/api/schema.d.ts` is generated from the running API's OpenAPI document. Screens import
-friendlier names from `$lib/api/types`. A change to a server response shows up as a type error in
+friendlier names from `#lib/api/types.ts`. A change to a server response shows up as a type error in
 the dashboard once the types are regenerated.
 
 #icicle-insights# #Explanation# #Developer#

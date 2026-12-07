@@ -1,16 +1,16 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { Search } from '@lucide/svelte';
-	import * as Card from '$lib/components/ui/card';
-	import { Input } from '$lib/components/ui/input';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import ColumnChart from '$lib/components/column-chart.svelte';
-	import LoadError from '$lib/components/load-error.svelte';
-	import PlatformDot from '$lib/components/platform-dot.svelte';
-	import { loadCatalog, scopedResourceIDs } from '$lib/data/catalog';
-	import { formatDate, formatRelative, platformLabel, pluralize } from '$lib/format';
-	import { query } from '$lib/query.svelte';
-	import { platformParam, scope, withScope } from '$lib/scope.svelte';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import ColumnChart from '#lib/components/column-chart.svelte';
+	import LoadError from '#lib/components/load-error.svelte';
+	import PlatformDot from '#lib/components/platform-dot.svelte';
+	import { loadCatalog, scopedResourceIDs } from '#lib/data/catalog.ts';
+	import { formatDate, formatRelative, platformLabel, pluralize } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
+	import { platformParam, scope, withScope } from '#lib/scope.svelte.ts';
 
 	/**
 	 * Release activity: how often the institute ships, and what shipped most recently.
@@ -88,12 +88,12 @@
 		<Card.Root>
 			<Card.Header>
 				<Card.Title>Releases per month</Card.Title>
-				<Card.Description
-					>Last 12 months · {pluralize(
+				<Card.Description>
+					Last 12 months · {pluralize(
 						months.reduce((sum, m) => sum + m.value, 0),
 						'release'
-					)}</Card.Description
-				>
+					)}
+				</Card.Description>
 			</Card.Header>
 			<Card.Content>
 				<!-- Neutral ink: releases span every platform, and the blue slot means GitHub everywhere else. -->
@@ -109,11 +109,9 @@
 		<Card.Root>
 			<Card.Header>
 				<Card.Title>Recent releases</Card.Title>
-				<Card.Description
-					>{pluralize(inRange.length, 'release')} since {formatDate(
-						data.data.from
-					)}</Card.Description
-				>
+				<Card.Description>
+					{pluralize(inRange.length, 'release')} since {formatDate(data.data.from)}
+				</Card.Description>
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-3">
 				<div class="relative w-full max-w-64">
@@ -141,27 +139,31 @@
 						<tbody>
 							{#each shown as release (release.id)}
 								<tr class="border-t hover:bg-muted/40">
-									<td class="max-w-64 truncate px-3 py-2" title={release.resource}
-										><a
+									<td class="max-w-64 truncate px-3 py-2" title={release.resource}>
+										<a
 											href={withScope(`/resources/${release.resourceID}`, ['range'])}
-											class="font-medium hover:underline">{release.resource}</a
-										></td
-									>
-									<td class="max-w-48 truncate px-3 py-2 font-mono text-xs" title={release.version}
-										>{release.version}</td
-									>
+											class="font-medium hover:underline"
+										>
+											{release.resource}
+										</a>
+									</td>
+									<td class="max-w-48 truncate px-3 py-2 font-mono text-xs" title={release.version}>
+										{release.version}
+									</td>
 									<td class="px-3 py-2"><PlatformDot platform={release.platform} /></td>
 									<td
 										class="px-3 py-2 text-right text-xs whitespace-nowrap text-muted-foreground"
-										title={formatDate(release.releasedAt)}>{formatRelative(release.releasedAt)}</td
+										title={formatDate(release.releasedAt)}
 									>
+										{formatRelative(release.releasedAt)}
+									</td>
 								</tr>
 							{:else}
-								<tr
-									><td colspan="4" class="px-3 py-8 text-center text-muted-foreground"
-										>No releases in this range.</td
-									></tr
-								>
+								<tr>
+									<td colspan="4" class="px-3 py-8 text-center text-muted-foreground">
+										No releases in this range.
+									</td>
+								</tr>
 							{/each}
 						</tbody>
 					</table>

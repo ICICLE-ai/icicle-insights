@@ -12,15 +12,20 @@
 # Frontend build image
 # ================================
 # Debian rather than Alpine: Vite's bundler and Tailwind load native bindings, and the glibc
-# builds are the ones every platform in bun.lock is known to have.
-FROM oven/bun:1.4.4-debian AS frontend-build
+# builds are the ones every platform in pnpm-lock.yaml is known to have.
+FROM node:26-trixie-slim AS frontend-build
+
+# The version `packageManager` names in web/package.json. Node 25 stopped bundling Corepack, so
+# pnpm is installed directly rather than activated from that field.
+RUN npm install --global pnpm@12.26.0
 
 WORKDIR /web
 
 # Dependency metadata first so source edits do not invalidate the install layer. `--frozen-lockfile`
-# fails the build if bun.lock would change, rather than resolving something new at image time.
-COPY web/package.json web/bun.lock ./
-RUN bun install --frozen-lockfile
+# fails the build if pnpm-lock.yaml would change, rather than resolving something new at image
+# time. pnpm-workspace.yaml carries the peer and permission settings the install depends on.
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
 COPY web/ ./
 
@@ -29,7 +34,7 @@ COPY web/ ./
 # docs/how-to/embed-in-tapisui.md.
 ARG VITE_TRUSTED_PARENT_ORIGINS=https://icicleai.tapis.io
 ENV VITE_TRUSTED_PARENT_ORIGINS=$VITE_TRUSTED_PARENT_ORIGINS
-RUN bun run build
+RUN pnpm run build
 
 # ================================
 # Server build image

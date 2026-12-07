@@ -12,13 +12,13 @@
 		Ticket,
 		Users
 	} from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { Textarea } from '$lib/components/ui/textarea';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import LoadError from '$lib/components/load-error.svelte';
-	import { auth } from '$lib/auth.svelte';
-	import { session } from '$lib/admin/session.svelte';
-	import { formatRelative } from '$lib/format';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Textarea } from '#lib/components/ui/textarea/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import LoadError from '#lib/components/load-error.svelte';
+	import { auth } from '#lib/auth.svelte.ts';
+	import { session } from '#lib/admin/session.svelte.ts';
+	import { formatRelative } from '#lib/format.ts';
 
 	/**
 	 * The admin console's frame: a sign-in gate, then a sidebar of sections.
@@ -142,9 +142,9 @@
 				<div class="flex gap-2">
 					<Button type="submit" disabled={!pasted.trim()}>Sign in</Button>
 					{#if auth.token}
-						<Button type="button" variant="outline" onclick={() => session.signOut()}
-							>Clear token</Button
-						>
+						<Button type="button" variant="outline" onclick={() => session.signOut()}>
+							Clear token
+						</Button>
 					{/if}
 				</div>
 			</form>

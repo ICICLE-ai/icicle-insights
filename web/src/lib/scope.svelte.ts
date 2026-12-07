@@ -1,9 +1,9 @@
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
-import type { Platform } from '$lib/api/types';
-import { isoDay } from '$lib/data/daily';
-import type { Scope } from '$lib/data/types';
-import { PLATFORMS } from '$lib/format';
+import type { Platform } from '#lib/api/types.ts';
+import { isoDay } from '#lib/data/daily.ts';
+import type { Scope } from '#lib/data/types.ts';
+import { PLATFORMS } from '#lib/format.ts';
 
 /**
  * The filters, kept in the URL rather than in memory.
@@ -54,13 +54,17 @@ export function bucketFor(scope: Scope): 'day' | 'week' {
 
 /** Sets or clears query parameters on the current page without adding a scroll jump. */
 export function setParams(values: Record<string, string | null>): Promise<void> {
-	const url = new URL(page.url);
+	// A copy from `href`: SvelteKit 3 makes `page.url` readonly, and its type no longer passes
+	// for a `URL`.
+	const url = new URL(page.url.href);
 	for (const [key, value] of Object.entries(values)) {
 		if (value === null || value === '') url.searchParams.delete(key);
 		else url.searchParams.set(key, value);
 	}
 	if (url.searchParams.get('range') === DEFAULT_RANGE) url.searchParams.delete('range');
-	return goto(url, { replaceState: true, keepFocus: true, noScroll: true });
+	// `reset: false` keeps focus and scroll where they are: SvelteKit 3 merged `keepFocus` and
+	// `noScroll` into it. `replace` was `replaceState`.
+	return goto(url, { replace: true, reset: false });
 }
 
 /** The current query string, for links between pages that should keep the filters. */

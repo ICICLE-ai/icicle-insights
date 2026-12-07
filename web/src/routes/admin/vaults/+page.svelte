@@ -1,21 +1,21 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
 	import { CircleAlert, Plus, TriangleAlert } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import * as Select from '$lib/components/ui/select';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import ConfirmAction from '$lib/components/admin/confirm-action.svelte';
-	import Field from '$lib/components/admin/field.svelte';
-	import FormSheet from '$lib/components/admin/form-sheet.svelte';
-	import RowActions from '$lib/components/admin/row-actions.svelte';
-	import LoadError from '$lib/components/load-error.svelte';
-	import PlatformDot from '$lib/components/platform-dot.svelte';
-	import { adminApi, type ExpirationDate } from '$lib/admin/api';
-	import type { Vault } from '$lib/api/types';
-	import { formatDate, formatRelative } from '$lib/format';
-	import { query } from '$lib/query.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import ConfirmAction from '#lib/components/admin/confirm-action.svelte';
+	import Field from '#lib/components/admin/field.svelte';
+	import FormSheet from '#lib/components/admin/form-sheet.svelte';
+	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import LoadError from '#lib/components/load-error.svelte';
+	import PlatformDot from '#lib/components/platform-dot.svelte';
+	import { adminApi, type ExpirationDate } from '#lib/admin/api.ts';
+	import type { Vault } from '#lib/api/types.ts';
+	import { formatDate, formatRelative } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
 
 	/**
 	 * Platform credentials. The token itself goes straight to the Tapis vault; this database keeps
@@ -82,9 +82,9 @@
 				its token expires.
 			</p>
 		</div>
-		<Button onclick={openCreate} disabled={!data.data?.withoutVault.length}
-			><Plus /> Add credential</Button
-		>
+		<Button onclick={openCreate} disabled={!data.data?.withoutVault.length}>
+			<Plus /> Add credential
+		</Button>
 	</div>
 
 	{#if data.error && !data.data}
@@ -108,18 +108,21 @@
 						{@const owner = data.data.accountByID.get(vault.accountID?.toLowerCase() ?? '')}
 						{@const expiry = status(vault)}
 						<tr class="border-t">
-							<td class="px-4 py-2"
-								><span class="flex items-center gap-2 font-medium"
-									><span class="max-w-48 truncate" title={owner?.name}>{owner?.name}</span><span
+							<td class="px-4 py-2">
+								<span class="flex items-center gap-2 font-medium">
+									<span class="max-w-48 truncate" title={owner?.name}>{owner?.name}</span><span
 										class="font-normal text-muted-foreground"
-										><PlatformDot platform={owner?.platform} /></span
-									></span
-								></td
-							>
+									>
+										<PlatformDot platform={owner?.platform} />
+									</span>
+								</span>
+							</td>
 							<td
 								class="max-w-64 truncate px-4 py-2 font-mono text-xs text-muted-foreground"
-								title={vault.name}>{vault.name}</td
+								title={vault.name}
 							>
+								{vault.name}
+							</td>
 							<td class="px-4 py-2">
 								<span
 									class="flex items-center gap-1.5 {expiry === 'expired'
@@ -152,11 +155,11 @@
 							</td>
 						</tr>
 					{:else}
-						<tr
-							><td colspan="4" class="px-4 py-10 text-center text-muted-foreground"
-								>No credentials stored. Nothing can be collected until each account has one.</td
-							></tr
-						>
+						<tr>
+							<td colspan="4" class="px-4 py-10 text-center text-muted-foreground">
+								No credentials stored. Nothing can be collected until each account has one.
+							</td>
+						</tr>
 					{/each}
 				</tbody>
 			</table>
@@ -188,10 +191,9 @@
 	{#if !rotating}
 		<Field id="vault-account" label="Account" hint="Only accounts without a credential are listed.">
 			<Select.Root type="single" bind:value={accountID}>
-				<Select.Trigger id="vault-account" class="w-full"
-					>{data.data?.accountByID.get(accountID.toLowerCase())?.name ??
-						'Choose an account'}</Select.Trigger
-				>
+				<Select.Trigger id="vault-account" class="w-full">
+					{data.data?.accountByID.get(accountID.toLowerCase())?.name ?? 'Choose an account'}
+				</Select.Trigger>
 				<Select.Content>
 					{#each data.data?.withoutVault ?? [] as a (a.id)}<Select.Item
 							value={a.id!}

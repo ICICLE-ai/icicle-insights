@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { CircleAlert } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { ApiError } from '$lib/api/client';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { ApiError } from '#lib/api/client.ts';
 
 	/** Where content would be: what went wrong, the request ID to quote, and a way to retry. */
 	let { error, retry }: { error: unknown; retry?: () => void } = $props();
@@ -25,9 +25,9 @@
 		<p class="text-muted-foreground">
 			{message}
 			{#if error instanceof ApiError && error.requestID}
-				<span class="block text-xs"
-					>Request ID <code class="font-mono">{error.requestID}</code></span
-				>
+				<span class="block text-xs">
+					Request ID <code class="font-mono">{error.requestID}</code>
+				</span>
 			{/if}
 		</p>
 	</div>

@@ -1,23 +1,23 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
 	import { Plus, Search } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import * as Select from '$lib/components/ui/select';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import ConfirmAction from '$lib/components/admin/confirm-action.svelte';
-	import Field from '$lib/components/admin/field.svelte';
-	import FormSheet from '$lib/components/admin/form-sheet.svelte';
-	import RowActions from '$lib/components/admin/row-actions.svelte';
-	import LoadError from '$lib/components/load-error.svelte';
-	import PlatformDot from '$lib/components/platform-dot.svelte';
-	import { adminApi, MAX_CADENCE_DAYS } from '$lib/admin/api';
-	import { collectBlockedReason } from '$lib/admin/collect';
-	import { ApiError } from '$lib/api/client';
-	import type { Account, Resource, ResourceType } from '$lib/api/types';
-	import { formatRelative, KIND_LABELS, kindLabel, pluralize } from '$lib/format';
-	import { query } from '$lib/query.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import ConfirmAction from '#lib/components/admin/confirm-action.svelte';
+	import Field from '#lib/components/admin/field.svelte';
+	import FormSheet from '#lib/components/admin/form-sheet.svelte';
+	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import LoadError from '#lib/components/load-error.svelte';
+	import PlatformDot from '#lib/components/platform-dot.svelte';
+	import { adminApi, MAX_CADENCE_DAYS } from '#lib/admin/api.ts';
+	import { collectBlockedReason } from '#lib/admin/collect.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import type { Account, Resource, ResourceType } from '#lib/api/types.ts';
+	import { formatRelative, KIND_LABELS, kindLabel, pluralize } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
 
 	/**
 	 * The collectable catalog. Adding a resource collects it straight away and then on its cadence;
@@ -112,9 +112,9 @@
 				collected on its own cadence.
 			</p>
 		</div>
-		<Button onclick={openCreate} disabled={!data.data?.accounts.length}
-			><Plus /> Add resource</Button
-		>
+		<Button onclick={openCreate} disabled={!data.data?.accounts.length}>
+			<Plus /> Add resource
+		</Button>
 	</div>
 
 	{#if data.error && !data.data}
@@ -150,28 +150,30 @@
 					{#each rows as resource (resource.id)}
 						{@const owner = data.data.accountByID.get(resource.accountID?.toLowerCase() ?? '')}
 						<tr class="border-t">
-							<td class="max-w-72 truncate px-4 py-2 font-medium" title={resource.name}
-								>{resource.name}</td
-							>
-							<td class="px-4 py-2 whitespace-nowrap text-muted-foreground"
-								>{kindLabel(resource.type)}</td
-							>
-							<td class="px-4 py-2"
-								><span class="flex items-center gap-2"
-									><PlatformDot platform={owner?.platform} /><span
+							<td class="max-w-72 truncate px-4 py-2 font-medium" title={resource.name}>
+								{resource.name}
+							</td>
+							<td class="px-4 py-2 whitespace-nowrap text-muted-foreground">
+								{kindLabel(resource.type)}
+							</td>
+							<td class="px-4 py-2">
+								<span class="flex items-center gap-2">
+									<PlatformDot platform={owner?.platform} /><span
 										class="max-w-48 truncate text-muted-foreground"
-										title={owner?.name}>{owner?.name}</span
-									></span
-								></td
-							>
-							<td class="numeric px-4 py-2 text-right"
-								>{pluralize(resource.collectionIntervalDays ?? 7, 'day')}</td
-							>
-							<td class="px-4 py-2 text-right text-muted-foreground"
-								>{resource.nextCollectionAt
+										title={owner?.name}
+									>
+										{owner?.name}
+									</span>
+								</span>
+							</td>
+							<td class="numeric px-4 py-2 text-right">
+								{pluralize(resource.collectionIntervalDays ?? 7, 'day')}
+							</td>
+							<td class="px-4 py-2 text-right text-muted-foreground">
+								{resource.nextCollectionAt
 									? formatRelative(resource.nextCollectionAt)
-									: 'Not scheduled'}</td
-							>
+									: 'Not scheduled'}
+							</td>
 							<td class="px-2 py-1 text-right">
 								<RowActions
 									label={resource.name ?? 'resource'}
@@ -192,11 +194,11 @@
 							</td>
 						</tr>
 					{:else}
-						<tr
-							><td colspan="6" class="px-4 py-10 text-center text-muted-foreground"
-								>{filter ? 'Nothing matches.' : 'No resources yet.'}</td
-							></tr
-						>
+						<tr>
+							<td colspan="6" class="px-4 py-10 text-center text-muted-foreground">
+								{filter ? 'Nothing matches.' : 'No resources yet.'}
+							</td>
+						</tr>
 					{/each}
 				</tbody>
 			</table>
@@ -228,9 +230,9 @@
 		<Field id="resource-account" label="Account">
 			<Select.Root type="single" bind:value={accountID}>
 				<Select.Trigger id="resource-account" class="w-full">
-					{#if account}<PlatformDot platform={account.platform} /><span class="ml-1"
-							>{account.name}</span
-						>{:else}Choose an account{/if}
+					{#if account}<PlatformDot platform={account.platform} /><span class="ml-1">
+							{account.name}
+						</span>{:else}Choose an account{/if}
 				</Select.Trigger>
 				<Select.Content>
 					{#each data.data?.accounts ?? [] as a (a.id)}<Select.Item

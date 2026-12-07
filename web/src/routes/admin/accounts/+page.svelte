@@ -1,21 +1,21 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
 	import { Plus } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import * as Select from '$lib/components/ui/select';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import ConfirmAction from '$lib/components/admin/confirm-action.svelte';
-	import Field from '$lib/components/admin/field.svelte';
-	import FormSheet from '$lib/components/admin/form-sheet.svelte';
-	import RowActions from '$lib/components/admin/row-actions.svelte';
-	import LoadError from '$lib/components/load-error.svelte';
-	import PlatformDot from '$lib/components/platform-dot.svelte';
-	import { adminApi } from '$lib/admin/api';
-	import type { Account, Platform } from '$lib/api/types';
-	import { formatDate, PLATFORM_ORDER, platformLabel, pluralize, whole } from '$lib/format';
-	import { query } from '$lib/query.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import ConfirmAction from '#lib/components/admin/confirm-action.svelte';
+	import Field from '#lib/components/admin/field.svelte';
+	import FormSheet from '#lib/components/admin/form-sheet.svelte';
+	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import LoadError from '#lib/components/load-error.svelte';
+	import PlatformDot from '#lib/components/platform-dot.svelte';
+	import { adminApi } from '#lib/admin/api.ts';
+	import type { Account, Platform } from '#lib/api/types.ts';
+	import { formatDate, PLATFORM_ORDER, platformLabel, pluralize, whole } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
 
 	/**
 	 * Platform accounts: the owners every resource and credential hangs off.
@@ -64,9 +64,9 @@
 				account.
 			</p>
 		</div>
-		<Button onclick={() => ((name = ''), (platform = 'github'), (creating = true))}
-			><Plus /> Add account</Button
-		>
+		<Button onclick={() => ((name = ''), (platform = 'github'), (creating = true))}>
+			<Plus /> Add account
+		</Button>
 	</div>
 
 	{#if data.error && !data.data}
@@ -91,16 +91,16 @@
 					{#each data.data.accounts as account (account.id)}
 						{@const id = account.id?.toLowerCase() ?? ''}
 						<tr class="border-t">
-							<td class="max-w-64 truncate px-4 py-2 font-medium" title={account.name}
-								>{account.name}</td
-							>
+							<td class="max-w-64 truncate px-4 py-2 font-medium" title={account.name}>
+								{account.name}
+							</td>
 							<td class="px-4 py-2"><PlatformDot platform={account.platform} /></td>
-							<td class="numeric px-4 py-2 text-right"
-								>{whole(data.data.resourceCount.get(id) ?? 0)}</td
-							>
-							<td class="px-4 py-2 text-muted-foreground"
-								>{data.data.hasVault.has(id) ? 'Stored in vault' : '—'}</td
-							>
+							<td class="numeric px-4 py-2 text-right">
+								{whole(data.data.resourceCount.get(id) ?? 0)}
+							</td>
+							<td class="px-4 py-2 text-muted-foreground">
+								{data.data.hasVault.has(id) ? 'Stored in vault' : '—'}
+							</td>
 							<td class="px-4 py-2 text-muted-foreground">{formatDate(account.createdAt)}</td>
 							<td class="px-2 py-1 text-right">
 								<RowActions
@@ -117,11 +117,11 @@
 							</td>
 						</tr>
 					{:else}
-						<tr
-							><td colspan="6" class="px-4 py-10 text-center text-muted-foreground"
-								>No accounts yet. Add one to start registering resources.</td
-							></tr
-						>
+						<tr>
+							<td colspan="6" class="px-4 py-10 text-center text-muted-foreground">
+								No accounts yet. Add one to start registering resources.
+							</td>
+						</tr>
 					{/each}
 				</tbody>
 			</table>
@@ -143,8 +143,9 @@
 >
 	<Field id="account-platform" label="Platform">
 		<Select.Root type="single" bind:value={platform}>
-			<Select.Trigger id="account-platform" class="w-full">{platformLabel(platform)}</Select.Trigger
-			>
+			<Select.Trigger id="account-platform" class="w-full">
+				{platformLabel(platform)}
+			</Select.Trigger>
 			<Select.Content>
 				{#each PLATFORM_ORDER as p (p)}<Select.Item value={p} label={platformLabel(p)} />{/each}
 			</Select.Content>

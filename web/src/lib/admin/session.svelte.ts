@@ -1,5 +1,5 @@
-import { ApiError } from '$lib/api/client';
-import { auth } from '$lib/auth.svelte';
+import { ApiError } from '#lib/api/client.ts';
+import { auth } from '#lib/auth.svelte.ts';
 import { adminApi } from './api';
 
 /**

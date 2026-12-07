@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import * as Card from '$lib/components/ui/card';
-	import CatalogSummary from '$lib/components/catalog-summary.svelte';
-	import Delta from '$lib/components/delta.svelte';
-	import LoadError from '$lib/components/load-error.svelte';
-	import ResourceTable from '$lib/components/resource-table.svelte';
-	import StatTile from '$lib/components/stat-tile.svelte';
-	import TrendChart, { type TrendSeries } from '$lib/components/trend-chart.svelte';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import type { MetricType } from '$lib/api/types';
-	import { loadCatalog, scopedResourceIDs } from '$lib/data/catalog';
-	import { source } from '$lib/data/source';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import CatalogSummary from '#lib/components/catalog-summary.svelte';
+	import Delta from '#lib/components/delta.svelte';
+	import LoadError from '#lib/components/load-error.svelte';
+	import ResourceTable from '#lib/components/resource-table.svelte';
+	import StatTile from '#lib/components/stat-tile.svelte';
+	import TrendChart, { type TrendSeries } from '#lib/components/trend-chart.svelte';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import type { MetricType } from '#lib/api/types.ts';
+	import { loadCatalog, scopedResourceIDs } from '#lib/data/catalog.ts';
+	import { source } from '#lib/data/source.ts';
 	import {
 		compact,
 		formatDate,
@@ -20,9 +20,9 @@
 		platformColor,
 		platformLabel,
 		pluralize
-	} from '$lib/format';
-	import { query } from '$lib/query.svelte';
-	import { bucketFor, platformParam, rangeLabel, scope, setParams } from '$lib/scope.svelte';
+	} from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
+	import { bucketFor, platformParam, rangeLabel, scope, setParams } from '#lib/scope.svelte.ts';
 
 	const overview = query(async () => {
 		const current = scope();
@@ -138,9 +138,9 @@
 					aria-label="Lifetime totals"
 					class="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm"
 				>
-					<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
-						>Lifetime</span
-					>
+					<span class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+						Lifetime
+					</span>
 					{#each lifetime as tile (tile.type)}
 						<span class="flex items-baseline gap-1.5">
 							<span class="font-semibold">{compact(tile.current)}</span>
@@ -163,9 +163,9 @@
 									)}
 								{/if}
 								{#if METRICS[selectedTile.type].window}
-									<span class="block text-xs"
-										>Each reading covers {METRICS[selectedTile.type].window}.</span
-									>
+									<span class="block text-xs">
+										Each reading covers {METRICS[selectedTile.type].window}.
+									</span>
 								{/if}
 							</Card.Description>
 						</Card.Header>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import {
 		columnFilteringFeature,
 		createFilteredRowModel,
@@ -19,12 +19,19 @@
 	import Delta from './delta.svelte';
 	import PlatformDot from './platform-dot.svelte';
 	import Sparkline from './sparkline.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import type { MetricType } from '$lib/api/types';
-	import type { ResourceRow } from '$lib/data/types';
-	import { compact, formatRelative, kindLabel, METRICS, platformLabel, whole } from '$lib/format';
-	import { withScope } from '$lib/scope.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import type { MetricType } from '#lib/api/types.ts';
+	import type { ResourceRow } from '#lib/data/types.ts';
+	import {
+		compact,
+		formatRelative,
+		kindLabel,
+		METRICS,
+		platformLabel,
+		whole
+	} from '#lib/format.ts';
+	import { withScope } from '#lib/scope.svelte.ts';
 
 	/**
 	 * Every resource in scope, sortable by any column, filterable by name, paged.
@@ -194,18 +201,20 @@
 							<a
 								href={withScope(`/resources/${r.id}`, ['range'])}
 								class="block truncate font-medium hover:underline"
-								title={r.name}>{r.name}</a
+								title={r.name}
 							>
-							{#if r.account}<span class="block truncate text-xs text-muted-foreground"
-									>{r.account}</span
-								>{/if}
+								{r.name}
+							</a>
+							{#if r.account}<span class="block truncate text-xs text-muted-foreground">
+									{r.account}
+								</span>{/if}
 						</td>
 						<td class="px-3 py-2 whitespace-nowrap"><PlatformDot platform={r.platform} /></td>
 						<td class="px-3 py-2 whitespace-nowrap text-muted-foreground">{kindLabel(r.kind)}</td>
 						{#each metrics as type (type)}
-							<td class="numeric px-3 py-2 text-right" title={whole(r.latest[type])}
-								>{compact(r.latest[type])}</td
-							>
+							<td class="numeric px-3 py-2 text-right" title={whole(r.latest[type])}>
+								{compact(r.latest[type])}
+							</td>
 						{/each}
 						<td class="px-3 py-2 text-right">
 							{#if r.latest[trendMetric] !== undefined}
@@ -224,16 +233,16 @@
 								label="{r.name} {METRICS[trendMetric].short} trend"
 							/>
 						</td>
-						<td class="px-3 py-2 text-right text-xs whitespace-nowrap text-muted-foreground"
-							>{formatRelative(r.lastCollectedAt)}</td
-						>
+						<td class="px-3 py-2 text-right text-xs whitespace-nowrap text-muted-foreground">
+							{formatRelative(r.lastCollectedAt)}
+						</td>
 					</tr>
 				{:else}
-					<tr
-						><td colspan={columns.length} class="px-3 py-8 text-center text-muted-foreground"
-							>No resources match.</td
-						></tr
-					>
+					<tr>
+						<td colspan={columns.length} class="px-3 py-8 text-center text-muted-foreground">
+							No resources match.
+						</td>
+					</tr>
 				{/each}
 			</tbody>
 		</table>
@@ -241,23 +250,27 @@
 
 	{#if table.getPageCount() > 1}
 		<div class="flex flex-wrap items-center justify-end gap-2 text-xs">
-			<span class="text-muted-foreground"
-				>Page {pagination.pageIndex + 1} of {table.getPageCount()}</span
-			>
+			<span class="text-muted-foreground">
+				Page {pagination.pageIndex + 1} of {table.getPageCount()}
+			</span>
 			<Button
 				variant="outline"
 				size="icon-sm"
 				onclick={() => table.previousPage()}
 				disabled={!table.getCanPreviousPage()}
-				aria-label="Previous page"><ChevronLeft /></Button
+				aria-label="Previous page"
 			>
+				<ChevronLeft />
+			</Button>
 			<Button
 				variant="outline"
 				size="icon-sm"
 				onclick={() => table.nextPage()}
 				disabled={!table.getCanNextPage()}
-				aria-label="Next page"><ChevronRight /></Button
+				aria-label="Next page"
 			>
+				<ChevronRight />
+			</Button>
 		</div>
 	{/if}
 </div>

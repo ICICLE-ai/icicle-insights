@@ -1,8 +1,8 @@
 <script lang="ts" generics="T">
 	import { tick, type Snippet } from 'svelte';
 	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { whole } from '$lib/format';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { whole } from '#lib/format.ts';
 
 	let {
 		items,
@@ -50,15 +50,19 @@
 				size="icon-sm"
 				disabled={current === 0}
 				onclick={() => changePage(current - 1)}
-				aria-label="Previous {label.toLowerCase()} page"><ChevronLeft /></Button
+				aria-label="Previous {label.toLowerCase()} page"
 			>
+				<ChevronLeft />
+			</Button>
 			<Button
 				variant="outline"
 				size="icon-sm"
 				disabled={current === pages - 1}
 				onclick={() => changePage(current + 1)}
-				aria-label="Next {label.toLowerCase()} page"><ChevronRight /></Button
+				aria-label="Next {label.toLowerCase()} page"
 			>
+				<ChevronRight />
+			</Button>
 		</nav>
 	{/if}
 </section>

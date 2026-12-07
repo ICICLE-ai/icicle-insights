@@ -1,4 +1,4 @@
-# Frontend dependency and build state. The Bun stage installs from package.json and bun.lock
+# Frontend dependency and build state. The pnpm stage installs from package.json and pnpm-lock.yaml
 # inside the image; a host node_modules would be the wrong platform's binaries and megabytes of
 # context.
 web/node_modules/

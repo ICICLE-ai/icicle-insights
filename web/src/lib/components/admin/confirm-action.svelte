@@ -1,7 +1,7 @@
 <script lang="ts">
-	import * as AlertDialog from '$lib/components/ui/alert-dialog';
-	import { buttonVariants } from '$lib/components/ui/button';
-	import { ApiError } from '$lib/api/client';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { ApiError } from '#lib/api/client.ts';
 
 	/**
 	 * Asks before an irreversible action, names exactly what will happen, and stays open with the

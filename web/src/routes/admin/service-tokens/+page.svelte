@@ -1,21 +1,21 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
 	import { Copy, KeyRound, Plus } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import * as Dialog from '$lib/components/ui/dialog';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import ConfirmAction from '$lib/components/admin/confirm-action.svelte';
-	import Field from '$lib/components/admin/field.svelte';
-	import FormSheet from '$lib/components/admin/form-sheet.svelte';
-	import ResourcePicker from '$lib/components/admin/resource-picker.svelte';
-	import RowActions from '$lib/components/admin/row-actions.svelte';
-	import LoadError from '$lib/components/load-error.svelte';
-	import { adminApi } from '$lib/admin/api';
-	import type { ServiceToken, ServiceTokenMinted } from '$lib/api/types';
-	import { formatDate, formatRelative } from '$lib/format';
-	import { query } from '$lib/query.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as Dialog from '#lib/components/ui/dialog/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import ConfirmAction from '#lib/components/admin/confirm-action.svelte';
+	import Field from '#lib/components/admin/field.svelte';
+	import FormSheet from '#lib/components/admin/form-sheet.svelte';
+	import ResourcePicker from '#lib/components/admin/resource-picker.svelte';
+	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import LoadError from '#lib/components/load-error.svelte';
+	import { adminApi } from '#lib/admin/api.ts';
+	import type { ServiceToken, ServiceTokenMinted } from '#lib/api/types.ts';
+	import { formatDate, formatRelative } from '#lib/format.ts';
+	import { query } from '#lib/query.svelte.ts';
 
 	/**
 	 * Webhook tokens that let a deployed ICICLE service report its own metrics, and nothing else.
@@ -66,9 +66,9 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap gap-2">
-			<Button variant="outline" onclick={() => (rotateOpen = true)}
-				><KeyRound /> Rotate signing key</Button
-			>
+			<Button variant="outline" onclick={() => (rotateOpen = true)}>
+				<KeyRound /> Rotate signing key
+			</Button>
 			<Button
 				onclick={() => (
 					(resourceID = data.data?.services[0]?.id ?? ''),
@@ -76,8 +76,10 @@
 					(days = '90'),
 					(minting = true)
 				)}
-				disabled={!data.data?.services.length}><Plus /> Issue token</Button
+				disabled={!data.data?.services.length}
 			>
+				<Plus /> Issue token
+			</Button>
 		</div>
 	</div>
 
@@ -108,14 +110,15 @@
 					{#each data.data.tokens as token (token.id)}
 						{@const s = tokenStatus(token)}
 						<tr class="border-t">
-							<td class="max-w-64 truncate px-4 py-2 font-medium" title={token.label}
-								>{token.label}</td
-							>
+							<td class="max-w-64 truncate px-4 py-2 font-medium" title={token.label}>
+								{token.label}
+							</td>
 							<td
 								class="max-w-64 truncate px-4 py-2 text-muted-foreground"
 								title={data.data.names.get(token.resourceID?.toLowerCase() ?? '')}
-								>{data.data.names.get(token.resourceID?.toLowerCase() ?? '') ?? 'Unknown'}</td
 							>
+								{data.data.names.get(token.resourceID?.toLowerCase() ?? '') ?? 'Unknown'}
+							</td>
 							<td class="px-4 py-2">
 								<span
 									class="text-xs font-medium {s === 'active'
@@ -131,8 +134,10 @@
 							</td>
 							<td
 								class="px-4 py-2 text-right text-muted-foreground"
-								title={formatDate(token.expiresAt)}>{formatRelative(token.expiresAt)}</td
+								title={formatDate(token.expiresAt)}
 							>
+								{formatRelative(token.expiresAt)}
+							</td>
 							<td class="px-2 py-1 text-right">
 								<RowActions
 									label={token.label ?? 'token'}
@@ -148,11 +153,11 @@
 							</td>
 						</tr>
 					{:else}
-						<tr
-							><td colspan="5" class="px-4 py-10 text-center text-muted-foreground"
-								>No tokens issued yet.</td
-							></tr
-						>
+						<tr>
+							<td colspan="5" class="px-4 py-10 text-center text-muted-foreground">
+								No tokens issued yet.
+							</td>
+						</tr>
 					{/each}
 				</tbody>
 			</table>
@@ -204,23 +209,26 @@
 	<Dialog.Content class="sm:max-w-lg">
 		<Dialog.Header>
 			<Dialog.Title>Token issued</Dialog.Title>
-			<Dialog.Description
-				>Copy it now. It can't be shown again; if it's lost, revoke it and issue another.</Dialog.Description
-			>
+			<Dialog.Description>
+				Copy it now. It can't be shown again; if it's lost, revoke it and issue another.
+			</Dialog.Description>
 		</Dialog.Header>
 		{#if minted}
 			<div class="flex flex-col gap-3 text-sm">
 				<div class="flex items-start gap-2">
 					<code
 						class="max-h-48 min-w-0 flex-1 overflow-auto rounded-md border bg-muted px-3 py-2 font-mono text-xs break-all"
-						>{minted.token}</code
 					>
+						{minted.token}
+					</code>
 					<Button
 						variant="outline"
 						size="icon"
 						onclick={() => copy(minted!.token)}
-						aria-label="Copy token"><Copy /></Button
+						aria-label="Copy token"
 					>
+						<Copy />
+					</Button>
 				</div>
 				<p class="text-muted-foreground">
 					The service posts readings to <code class="font-mono text-xs">{minted.endpoint}</code>

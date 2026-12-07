@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Point } from '$lib/data/types';
+	import type { Point } from '#lib/data/types.ts';
 
 	/**
 	 * A trend at a glance: one thin line in the de-emphasis ink, with the newest value marked.

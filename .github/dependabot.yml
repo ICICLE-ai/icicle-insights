@@ -1,11 +1,23 @@
-# Weekly update pull requests for the server's Swift packages, the CI actions and the Dockerfile's
-# base images, grouped so each ecosystem opens one pull request a week rather than one per package.
-#
-# Update dashboard dependencies with `bun outdated` and `bun update` in web/ and commit
-# package.json together with bun.lock. Frozen installs in CI and Docker enforce the lockfile.
+# Weekly update pull requests for the server's Swift packages, the dashboard's packages, the CI
+# actions and the Dockerfile's base images, grouped so each ecosystem opens one pull request a week
+# rather than one per package. Dependabot reads web/pnpm-lock.yaml through the npm ecosystem and
+# updates package.json and the lockfile together.
 
 version: 2
 updates:
+  - package-ecosystem: "npm"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+    groups:
+      web:
+        patterns: ["*"]
+    ignore:
+      # svelte-check accepts TypeScript 6 at most, and SvelteKit 3 skips 7.0. Remove once both
+      # accept a TypeScript 7 release.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: "swift"
     directory: "/"
     schedule:

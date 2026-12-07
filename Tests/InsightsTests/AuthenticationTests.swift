@@ -276,7 +276,10 @@ struct AuthenticationTests {
       let account = try await makeAccount(on: app.db)
       let resource = try await makeResource(on: app.db, accountID: try account.requireID())
       let resourceID = try resource.requireID()
-      let forged = try await signWebhookToken(resourceID: resourceID, key: "not-the-real-key")
+      // At least 32 bytes, like the real key. JWTKit 5.9 asserts on a shorter HMAC-SHA256 key,
+      // and the assertion crashes the whole test process rather than failing this test.
+      let forged = try await signWebhookToken(
+        resourceID: resourceID, key: "not-the-real-key-but-long-enough-for-sha256")
 
       try await app.testing().test(
         .POST,

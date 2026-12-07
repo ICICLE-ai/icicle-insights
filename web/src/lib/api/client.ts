@@ -1,4 +1,4 @@
-import { auth } from '$lib/auth.svelte';
+import { auth } from '#lib/auth.svelte.ts';
 
 /** Same-origin in production (Vapor serves both) and in development (Vite proxies `/api`). */
 const API_BASE = '/api';

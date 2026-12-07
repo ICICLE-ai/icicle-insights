@@ -1,7 +1,7 @@
 <script lang="ts">
-	import TableViewport from '$lib/components/table-viewport.svelte';
+	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { scaleBand, scaleLinear } from 'd3-scale';
-	import { whole } from '$lib/format';
+	import { whole } from '#lib/format.ts';
 
 	/**
 	 * Counts per period as columns on one baseline: ≤24px wide, 4px rounded tops, square at the
@@ -71,8 +71,10 @@
 					y={y(tick)}
 					dy="0.32em"
 					text-anchor="end"
-					class="numeric fill-muted-foreground text-[11px]">{whole(tick)}</text
+					class="numeric fill-muted-foreground text-[11px]"
 				>
+					{whole(tick)}
+				</text>
 			{/each}
 			{#each data as d, i (d.key)}
 				{@const cx = (x(d.key) ?? 0) + x.bandwidth() / 2}
@@ -97,9 +99,14 @@
 					onpointerleave={() => (active = null)}
 				/>
 				{#if i % labelEvery === 0}
-					<text x={cx} y={height - 6} text-anchor="middle" class="fill-muted-foreground text-[11px]"
-						>{d.label}</text
+					<text
+						x={cx}
+						y={height - 6}
+						text-anchor="middle"
+						class="fill-muted-foreground text-[11px]"
 					>
+						{d.label}
+					</text>
 				{/if}
 			{/each}
 		</svg>
@@ -133,11 +140,13 @@
 					<caption class="sr-only">{label}</caption>
 					<tbody>
 						{#each data as d (d.key)}
-							<tr class="border-t"
-								><th scope="row" class="py-1 text-left font-normal">{d.label}</th><td
-									class="py-1 text-right">{whole(d.value)}</td
-								></tr
-							>
+							<tr class="border-t">
+								<th scope="row" class="py-1 text-left font-normal">{d.label}</th><td
+									class="py-1 text-right"
+								>
+									{whole(d.value)}
+								</td>
+							</tr>
 						{/each}
 					</tbody>
 				</table>

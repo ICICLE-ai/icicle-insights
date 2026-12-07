@@ -5,14 +5,14 @@ How to run, check and build the SvelteKit dashboard in `web/`, for developers. T
 
 ## Before you start
 
-- [Bun](https://bun.sh) 1.4.4 (matching CI and Docker).
+- [Node](https://nodejs.org) 26 and [pnpm](https://pnpm.io) 12.26 (matching CI and Docker).
 - The API running on port 8080, from `just run`. See
   [Run Insights locally](../tutorials/run-insights-locally.md).
 
 ## Run it
 
 ```bash
-just web-install   # bun install --frozen-lockfile, exactly as bun.lock records
+just web-install   # pnpm install --frozen-lockfile, exactly as pnpm-lock.yaml records
 just web           # http://localhost:5174
 ```
 
@@ -42,13 +42,13 @@ if that read answers 401.
 Route order in the OpenAPI document changes between runs, so the file's line diff is noisy. Review
 the change by its path and schema names instead.
 
-Screens import types from `$lib/api/types`, which re-exports the generated schema.
+Screens import types from `#lib/api/types.ts`, which re-exports the generated schema.
 
 ## Add a shadcn-svelte component
 
 ```bash
 cd web
-bunx --bun shadcn-svelte@1.7.0 add tooltip
+pnpm exec shadcn-svelte add tooltip
 ```
 
 Components land in `src/lib/components/ui/`. The style settings are in `web/components.json`.
@@ -57,11 +57,14 @@ Components land in `src/lib/components/ui/`. The style settings are in `web/comp
 
 ```bash
 cd web
-bun add -D some-package
+pnpm add -D some-package
 ```
 
 Everything the dashboard uses is a dev dependency, because the build output is static. Commit both
-`package.json` and `bun.lock`. The Docker build runs `bun install --frozen-lockfile` and fails if the lock
-file is stale.
+`package.json` and `pnpm-lock.yaml`. The Docker build runs `pnpm install --frozen-lockfile` and fails
+if the lock file is stale.
+
+If pnpm reports a package awaiting approval, it wants to run something at install time. Decide in
+`web/pnpm-workspace.yaml` under `permissions`, and commit that file too.
 
 #icicle-insights# #How-To# #Developer#

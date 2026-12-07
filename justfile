@@ -48,38 +48,38 @@ fmt-check:
     swift-format lint -r -p Sources Tests Package.swift
 
 # ---------------------------------------------------------------------------
-# Dashboard (SvelteKit, run with Bun, in web/)
+# Dashboard (SvelteKit, managed with pnpm, in web/)
 # ---------------------------------------------------------------------------
 
-# Install dashboard dependencies exactly as bun.lock records them.
+# Install dashboard dependencies exactly as pnpm-lock.yaml records them.
 [group('web')]
 web-install:
-    bun install --cwd web --frozen-lockfile
+    pnpm --dir web install --frozen-lockfile
 
 # Serve the dashboard on http://localhost:5174, proxying /api to port 8080.
 [group('web')]
 web:
-    bun run --cwd web dev
+    pnpm --dir web run dev
 
 # Type-check the dashboard.
 [group('web')]
 web-check:
-    bun run --cwd web check
+    pnpm --dir web run check
 
 # Run the dashboard unit tests.
 [group('web')]
 web-test:
-    bun run --cwd web test
+    pnpm --dir web run test
 
 # Build the static dashboard into web/build.
 [group('web')]
 web-build:
-    bun run --cwd web build
+    pnpm --dir web run build
 
 # Regenerate web/src/lib/api/schema.d.ts from the running API's OpenAPI document.
 [group('web')]
 web-types:
-    bun run --cwd web api:types
+    pnpm --dir web run api:types
 
 # ---------------------------------------------------------------------------
 # Operator commands
