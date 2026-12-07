@@ -24,24 +24,37 @@
 	 * (containers, packages). The overview's table only lists resources that report the metric
 	 * it is plotting; this is where everything else is.
 	 */
+	/*
+	 * Columns follow the kind. Before, they were the scope's first metrics whatever the kind, so
+	 * Containers showed Stars, Forks, Watchers and Views, all dashes. Each row's `latest` carries
+	 * every metric it reports, so one load says which metrics a kind has. Only the sort metric's
+	 * sparkline comes with the rows, so a kind that does not report the requested sort is loaded
+	 * again, sorted by the first metric it does report.
+	 */
 	const data = query(async () => {
 		const current = scope();
+		const kind = (page.url.searchParams.get('kind') ?? 'all') as ResourceType | 'all';
+		const requested = page.url.searchParams.get('sort');
 		const summary = await source.summary(current);
-		const available = METRIC_ORDER.filter(
+		const inScope = METRIC_ORDER.filter(
 			(type) => metricKind(type) !== 'lifetime' && summary.tiles.some((tile) => tile.type === type)
 		);
-		const requested = page.url.searchParams.get('sort');
-		const sort: MetricType =
-			isMetricType(requested) && available.includes(requested)
-				? requested
-				: (available[0] ?? 'stars');
-		const resources = await source.resources(current, {
-			sort,
-			order: 'desc',
-			limit: 500,
-			offset: 0
-		});
-		return { available, sort, resources };
+		const load = (sort: MetricType) =>
+			source.resources(current, { sort, order: 'desc', limit: 500, offset: 0 });
+
+		let sort: MetricType =
+			isMetricType(requested) && inScope.includes(requested) ? requested : (inScope[0] ?? 'stars');
+		let resources = await load(sort);
+
+		const ofKind = resources.rows.filter((row) => kind === 'all' || row.kind === kind);
+		const available = inScope.filter((type) =>
+			ofKind.some((row) => row.latest[type] !== undefined)
+		);
+		if (available.length && !available.includes(sort)) {
+			sort = available[0];
+			resources = await load(sort);
+		}
+		return { kind, available, sort, resources };
 	});
 
 	const kind = $derived((page.url.searchParams.get('kind') ?? 'all') as ResourceType | 'all');
@@ -54,6 +67,7 @@
 	const columns = $derived.by((): MetricType[] => {
 		if (!data.data) return [];
 		const { sort, available } = data.data;
+		if (!available.length) return [];
 		return [sort, ...available.filter((type) => type !== sort).slice(0, 3)];
 	});
 </script>

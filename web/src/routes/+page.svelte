@@ -127,6 +127,7 @@
 						<StatTile
 							{tile}
 							selected={tile.type === selected}
+							showPlatform={!platformParam()}
 							onselect={() => setParams({ metric: tile.type })}
 						/>
 					{/each}
@@ -142,12 +143,26 @@
 						Lifetime
 					</span>
 					{#each lifetime as tile (tile.type)}
+						{@const from = !platformParam() && METRICS[tile.type].platform}
 						<span class="flex items-baseline gap-1.5">
 							<span class="font-semibold">{compact(tile.current)}</span>
-							<span class="text-muted-foreground">{METRICS[tile.type].short.toLowerCase()}</span>
+							<span class="text-muted-foreground">
+								{from ? `${platformLabel(from)} ` : ''}{METRICS[tile.type].short.toLowerCase()}
+							</span>
 						</span>
 					{/each}
 				</section>
+			{/if}
+
+			<!-- Lifetime totals with nothing current used to leave the page blank under them, which
+			     read as broken. It happens when a platform's resources have not been collected in
+			     this range yet, as GHCR's had not before its first sweep. -->
+			{#if trending.length === 0 && lifetime.length > 0}
+				<div class="rounded-xl border bg-card p-6 text-sm text-muted-foreground">
+					No current readings for {scopeName} in the last {rangeLabel()}. The lifetime totals above
+					are kept between collections; current figures, charts and the resource table appear after
+					the next collection.
+				</div>
 			{/if}
 
 			{#if selectedTile}

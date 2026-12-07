@@ -40,8 +40,8 @@ Metric ids are listed in [Metrics](metrics.md).
 | Part | Contents |
 |---|---|
 | Title line | Platform in view, resource count, range and its dates |
-| Tiles | One per metric with data in view: the sum of each resource's newest reading, with a sparkline. Click a tile to chart that metric |
-| **Lifetime** | Running totals for views, clones, downloads and pulls |
+| Tiles | One per metric with data in view: the sum of each resource's newest reading, with a sparkline. Under **All platforms** each tile names its platform. Click a tile to chart that metric |
+| **Lifetime** | Running totals for views, clones, downloads and pulls, each named by platform under **All platforms**. A message appears when only these totals exist for the range |
 | Chart | The selected metric over the range, split by platform. Hover for values. **Show data table** lists them |
 | **Catalog** | Resources in view counted by kind and by platform |
 | **Resources** | Resources reporting the selected metric, largest first, 10 per page. **See every resource** opens the Resources screen |
@@ -68,7 +68,7 @@ record says *A model on Hugging Face.*
 | Kind filter | **All**, **Containers**, **Datasets**, **Models**, **Packages**, **Repositories** |
 | **Change and trend in** | The metric used for the Δ and Trend columns. Choosing one also sorts by it |
 | Filter box | Matches name, platform or kind. Not kept in the URL |
-| Table | Name and owner, platform, kind, metric columns, Δ, trend, **Last reading**. Click a header to sort. 20 rows per page |
+| Table | Name and owner, platform, kind, the metric columns that kind reports, Δ, trend, **Last reading**. Click a header to sort. 20 rows per page |
 
 ## Resource page (`/resources/{id}`)
 
