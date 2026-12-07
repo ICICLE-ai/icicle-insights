@@ -30,6 +30,9 @@ func routes(_ app: Application) throws {
   // limit covers them: each request is heavier than a plain list, which is a reason to keep the
   // limiter in front, not to exempt them.
   try api.register(collection: InsightsController())
+  // The sign-in webhook and its public read. One collection because both describe the same
+  // tables; each route carries its own guard.
+  try api.register(collection: LoginController())
 
   // Outside `api`, so orchestrator probes are neither rate limited nor made to look like API
   // traffic in the logs.

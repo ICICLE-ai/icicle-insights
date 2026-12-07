@@ -27,6 +27,14 @@ names. They build the cross-registry links.
 | `metric_watermarks` | `resource_id`, `type`, `counted_through`, timestamps | Unique on `resource_id` and `type`. The last day added to a lifetime total |
 | `metric_daily_totals` | `resource_id`, `type`, `day`, `reading`, timestamps | Unique on `resource_id`, `type` and `day`. Each day's closing lifetime total |
 
+## Sign-ins
+
+| Table | Columns | Rules |
+|---|---|---|
+| `login_sources` | `kind`, `name`, `created_at` | Unique on `kind` and `name`. `kind` is `tacc`, `institution`, `globus_id` or `social`. Names are 1–200 characters |
+| `login_source_daily` | `resource_id`, `source_id`, `day`, `logins`, `unique_users`, `created_at` | Unique on `resource_id`, `day` and `source_id`. `logins` at least 1, `unique_users` from 1 to `logins` |
+| `login_days` | `resource_id`, `day`, `reported_at` | Unique on `resource_id` and `day`. A day Tapis has reported, with or without sign-ins |
+
 ## Access and credentials
 
 | Table | Columns | Rules |

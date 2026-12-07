@@ -24,6 +24,7 @@ service* also accepts the service token issued for that resource.
 |---|---|---|---|
 | GET | `/api/insights/summary` | Public | `from`, `to`, `platform`, `resourceID` |
 | GET | `/api/insights/series` | Public | The above, plus `type` (required), `bucket` (`day` or `week`), `groupBy` (`none` or `platform`) |
+| GET | `/api/insights/logins` | Public | `from`, `to`, `resourceID`, `groupBy` (`kind` or `source`). Sources under five people a day are folded into `other` |
 | GET | `/api/insights/resources` | Public | The above range filters, plus `sort` (metric id, default `stars`), `order` (`desc` or `asc`), `limit` (1–500, default 50), `offset`, `kind` |
 
 `to` defaults to today, and a later day counts as today. `from` defaults to 90 days before `to`. A
@@ -57,6 +58,7 @@ range may span at most 731 days.
 | GET | `/api/metrics` | Public | `resourceID`, `type`, `limit` (1–1000, default 1000). The newest readings, returned oldest first |
 | POST | `/api/metrics` | Admin | `resourceID`, `type`, `reading` (0 or more). Not a lifetime type |
 | POST | `/api/resources/{id}/metrics` | Admin or service | `type`, `reading`. 60 requests a minute per service token |
+| POST | `/api/resources/{id}/logins` | Admin or service | `day`, `sources` (`kind`, `name`, `logins`, `uniqueUsers`). Service resources only. Replaces the day. Body up to 1 MB. 60 requests a minute per service token. `200`, or `400` naming the broken rule, `409` when two posts for one day race |
 | GET | `/api/metrics/{id}` | Public | |
 | PATCH | `/api/metrics/{id}` | Admin | `reading`, `type` |
 | DELETE | `/api/metrics/{id}` | Admin | |

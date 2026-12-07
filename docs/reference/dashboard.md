@@ -77,6 +77,7 @@ record says *A model on Hugging Face.*
 | Heading | Name, platform, kind, owner, **Open on platform** |
 | Schedule | **Collected every**, **Next collection**, **Tracked since** |
 | Tiles and **Lifetime** | This resource's figures |
+| **Sign-ins** | Services only. Daily sign-ins **By kind** or **By source**. By source, the five largest sources get a line each. Sources under five people a day count as *Other* |
 | Charts | One per metric, each with **Show data table** |
 | **Releases** | Versions and their month |
 | **Also registered as** | The same artifact on other registries, as recorded by Patra |

@@ -23,3 +23,7 @@ export type WatermarkInsight = Schemas['WatermarkInsight'];
 
 export type Platform = Schemas['Platform'];
 export type ResourceType = Schemas['ResourceType'];
+export type LoginSeries = Schemas['LoginSeries'];
+export type LoginGroup = Schemas['LoginGroup'];
+export type LoginGrouping = Schemas['LoginGrouping'];
+export type LoginSourceKind = Schemas['LoginSourceKind'];
