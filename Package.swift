@@ -32,7 +32,7 @@ let package = Package(
     // resolved through JWTKit, so this adds no new package; declared directly so the import does
     // not lean on a transitive dependency. Soto was rejected: it is hundreds of generated files
     // for one PutObject, and compile time is already the slowest part of CI.
-    .package(url: "https://github.com/apple/swift-crypto.git", from: "4.1.0"),
+    .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
 
   ],
   targets: [
