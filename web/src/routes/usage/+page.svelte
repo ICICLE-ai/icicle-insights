@@ -4,6 +4,7 @@
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
 	import CountChart from '#lib/components/count-chart.svelte';
+	import OrganizationBreakdown from '#lib/components/organization-breakdown.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import type { TrendSeries } from '#lib/components/trend-chart.svelte';
 	import { api } from '#lib/api/client.ts';
@@ -183,5 +184,7 @@
 				</tbody>
 			</table>
 		</TableViewport>
+
+		<OrganizationBreakdown services={data.data.services} />
 	{/if}
 </div>

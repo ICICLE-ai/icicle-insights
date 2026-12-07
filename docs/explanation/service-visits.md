@@ -44,8 +44,26 @@ Counting once a day needs to recognise a repeat. Insights hashes the visitor wit
 made for that day, and keeps the result in Valkey for two days. The key expires with it. After
 that not even the server can tell whether yesterday's visitor came back.
 
-The database holds only daily counts per service. No username, token or address is stored, so
-none can appear in a backup.
+The database holds only daily counts per service and organization. No username, token or
+address is stored, so none can appear in a backup.
+
+## Organizations come from the sign-in
+
+People who sign in through their institution get usernames like `ada@osu.edu`. Insights keeps
+only `osu.edu`. The domain is part of a token Insights has already verified, so the institution
+vouched for it and a visitor cannot claim another one.
+
+Subdomains are dropped, so a department counts as its university. Gmail and similar providers name
+no institution and count as personal. TACC accounts have no `@`, so their organization is unknown.
+
+Visits store the domain, not a name. Administrators name domains separately, and a name applies
+to past visits too. Classifying can lag behind counting without losing anything.
+
+## Small organizations are merged
+
+A count can identify someone when few people share the label. "One visit from a five-person
+company" is nearly a name. So the public view merges every organization with fewer than five
+opens or uses in the range into one row. Administrators see each one.
 
 ## Nothing is stored as text
 
