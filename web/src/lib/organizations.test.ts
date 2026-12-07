@@ -25,7 +25,6 @@ describe('parseOrganizationList', () => {
 describe('visitKindLabel', () => {
 	it('names types and the kinds that have none', () => {
 		expect(visitKindLabel('national_lab')).toBe('National lab');
-		expect(visitKindLabel('tacc')).toBe('TACC');
 		expect(visitKindLabel('grouped')).toBe('Several, merged');
 	});
 });

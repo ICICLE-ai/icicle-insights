@@ -41,7 +41,7 @@ names. They build the cross-registry links.
 |---|---|
 | A domain, such as `osu.edu` | The username has an `@`. Subdomains are dropped, so `cse.osu.edu` is `osu.edu` |
 | `provider` | The domain is a sign-in provider, such as Google, GitHub or ORCID. Stored, but left out of every visit read |
-| `tacc` | The username has no `@`: an account TACC issued. Shown as Texas Advanced Computing Center |
+| `tacc` | The username has no `@`: an account TACC issued. Shown as Texas Advanced Computing Center, typed academia |
 | `unknown` | The domain is malformed, or the row predates organizations |
 | Empty | Every anonymous visit |
 

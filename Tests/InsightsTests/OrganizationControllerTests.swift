@@ -123,7 +123,7 @@ struct OrganizationControllerTests {
       #expect(publicView.organizations.map(\.opened) == [6, 3])
       #expect(!publicView.organizations.contains { $0.key == "smallco.com" })
       let kinds = Dictionary(uniqueKeysWithValues: publicView.kinds.map { ($0.kind, $0.opened) })
-      #expect(kinds == ["academia": 6, "tacc": 2, "unclassified": 1])
+      #expect(kinds == ["academia": 8, "unclassified": 1])
 
       let adminView = try await breakdown(headers: app.adminAuth, on: app)
       #expect(!adminView.grouped)

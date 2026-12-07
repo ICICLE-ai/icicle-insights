@@ -179,7 +179,9 @@ struct OrganizationController: RouteCollection {
   ) -> VisitOrganizationCount {
     let (name, kind): (String, String) =
       switch key {
-      case VisitOrganization.tacc: ("Texas Advanced Computing Center", "tacc")
+      // A research center at UT Austin, so typed like any university.
+      case VisitOrganization.tacc:
+        ("Texas Advanced Computing Center", OrganizationType.academia.rawValue)
       case VisitOrganization.unknown: ("Unknown", "unclassified")
       default: (organization?.name ?? key, organization?.type.rawValue ?? "unclassified")
       }

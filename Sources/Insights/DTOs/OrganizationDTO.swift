@@ -67,7 +67,7 @@ struct VisitOrganizationCount: Content {
   var key: String
   /// The administrator's name for it, else the domain itself.
   var name: String
-  /// An ``OrganizationType``, or `unclassified`, `tacc`, or `grouped`.
+  /// An ``OrganizationType``, or `unclassified` or `grouped`.
   var kind: String
   /// Signed-in user-days that opened a service.
   var opened: Int
