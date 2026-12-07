@@ -35,6 +35,26 @@ names. They build the cross-registry links.
 | `login_source_daily` | `resource_id`, `source_id`, `day`, `logins`, `unique_users`, `created_at` | Unique on `resource_id`, `day` and `source_id`. `logins` at least 1, `unique_users` from 1 to `logins` |
 | `login_days` | `resource_id`, `day`, `reported_at` | Unique on `resource_id` and `day`. A day Tapis has reported, with or without sign-ins |
 
+## Visits
+
+| Table | Columns | Rules |
+|---|---|---|
+| `portal_services` | `portal_id`, `name`, `resource_id`, `is_public`, timestamps | Unique on `portal_id`: TapisUI's service id, lowercase words joined by hyphens. Deleting the resource only unlinks it |
+| `service_visit_daily` | `service_id`, `day`, `event`, `audience`, `organization`, `count` | Unique on `service_id`, `day`, `event`, `audience` and `organization`. `event` is `opened` or `used`. `audience` is `signed_in` or `anonymous`. A service with rows cannot be deleted |
+| `organizations` | `domain`, `name`, `type`, timestamps | Unique on `domain`. `type` is `academia`, `national_lab`, `industry`, `government`, `nonprofit` or `other`. Not linked to visits by key: removing one only unnames its domain |
+
+`organization` holds what a signed-in visitor's username says, never the username itself:
+
+| Value | When |
+|---|---|
+| A domain, such as `osu.edu` | The username has an `@`. Subdomains are dropped, so `cse.osu.edu` is `osu.edu` |
+| `provider` | The domain is a sign-in provider, such as Google, GitHub or ORCID. Stored, but left out of every visit read |
+| `tacc` | The username has no `@`: an account TACC issued. Shown as Texas Advanced Computing Center, typed academia |
+| `unknown` | The domain is malformed, or the row predates organizations |
+| Empty | Every anonymous visit |
+
+No table records who visited. The once-a-day check lives in Valkey and expires after two days.
+
 ## Access and credentials
 
 | Table | Columns | Rules |

@@ -20,6 +20,7 @@
 		{ href: '/models', label: 'Models' },
 		{ href: '/resources', label: 'Resources' },
 		{ href: '/releases', label: 'Releases' },
+		{ href: '/usage', label: 'Usage' },
 		{ href: '/provenance', label: 'Provenance' }
 	];
 

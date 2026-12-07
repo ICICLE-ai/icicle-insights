@@ -30,6 +30,11 @@ func routes(_ app: Application) throws {
   // limit covers them: each request is heavier than a plain list, which is a reason to keep the
   // limiter in front, not to exempt them.
   try api.register(collection: InsightsController())
+  // The portal's visit beacon, its read and the list of services it accepts. The beacon reads the
+  // Tapis identity the authenticators above already resolved, so it must stay inside `api`.
+  try api.register(collection: VisitController())
+  // Visits per organization, and the administrators' names for the domains visits record.
+  try api.register(collection: OrganizationController())
   // The sign-in webhook and its public read. One collection because both describe the same
   // tables; each route carries its own guard.
   try api.register(collection: LoginController())

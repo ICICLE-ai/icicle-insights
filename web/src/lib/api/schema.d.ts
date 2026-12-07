@@ -4,23 +4,6 @@
  */
 
 export interface paths {
-	'/api/insights/series': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/** One metric type's history, by day or week, whole or by platform */
-		get: operations['getApiInsightsSeries'];
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
 	'/api/service-tokens': {
 		parameters: {
 			query?: never;
@@ -39,18 +22,180 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/api/admin/queues': {
+	'/api/resources/{resourceID}/metrics': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		/** Inspect queue and scheduler health */
-		get: operations['getApiAdminQueues'];
+		get?: never;
+		put?: never;
+		/** Record a metric for one resource */
+		post: operations['postApiResourcesByResourceIDMetrics'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/visits': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Count one visit to a portal service
+		 * @description Signed in with a Tapis token, or anonymous for public services. Counted at most once per visitor, service, event and day.
+		 */
+		post: operations['postApiVisits'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/insights/summary': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Totals and daily series for every metric type in scope */
+		get: operations['getApiInsightsSummary'];
 		put?: never;
 		post?: never;
 		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/resources/{resourceID}/logins': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Record one day of sign-in counts by source
+		 * @description Replaces whatever was stored for that day. Counts only, never identities.
+		 */
+		post: operations['postApiResourcesByResourceIDLogins'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/service-tokens/rotate-key': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Rotate the signing key */
+		post: operations['postApiService-tokensRotate-key'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/resources/{resourceID}/collect': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Collect resource now */
+		post: operations['postApiResourcesByResourceIDCollect'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/insights/logins': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Daily sign-ins by source kind or by source */
+		get: operations['getApiInsightsLogins'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/portal-services': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** List the services visits may name */
+		get: operations['getApiPortal-services'];
+		put?: never;
+		/** Add a portal service */
+		post: operations['postApiPortal-services'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/metrics': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** List metrics */
+		get: operations['getApiMetrics'];
+		put?: never;
+		/** Create metric */
+		post: operations['postApiMetrics'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/portal-services/{serviceID}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Replace a portal service's name, resource link and visibility */
+		put: operations['putApiPortal-servicesByServiceID'];
+		post?: never;
+		/** Remove a portal service that has no visits */
+		delete: operations['deleteApiPortal-servicesByServiceID'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -73,22 +218,97 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/api/accounts': {
+	'/api/vaults/{vaultID}': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		/** List accounts */
-		get: operations['getApiAccounts'];
+		/** Get vault by ID */
+		get: operations['getApiVaultsByVaultID'];
 		put?: never;
-		/** Create account */
-		post: operations['postApiAccounts'];
+		post?: never;
+		/** Delete vault */
+		delete: operations['deleteApiVaultsByVaultID'];
+		options?: never;
+		head?: never;
+		/** Update token in vault */
+		patch: operations['patchApiVaultsByVaultID'];
+		trace?: never;
+	};
+	'/api/insights/visits/organizations': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Signed-in visits per organization
+		 * @description Organizations with fewer than 5 opens or uses in the range are merged into one row, except for administrators.
+		 */
+		get: operations['getApiInsightsVisitsOrganizations'];
+		put?: never;
+		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
+		trace?: never;
+	};
+	'/api/vaults': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** List vaults */
+		get: operations['getApiVaults'];
+		put?: never;
+		/** Create vault */
+		post: operations['postApiVaults'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/admin/failures/{failureID}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Dismiss a recorded failure */
+		delete: operations['deleteApiAdminFailuresByFailureID'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/releases/{releaseID}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Get release by ID */
+		get: operations['getApiReleasesByReleaseID'];
+		put?: never;
+		post?: never;
+		/** Delete release */
+		delete: operations['deleteApiReleasesByReleaseID'];
+		options?: never;
+		head?: never;
+		/** Update release */
+		patch: operations['patchApiReleasesByReleaseID'];
 		trace?: never;
 	};
 	'/api/insights/resources': {
@@ -108,7 +328,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/api/service-tokens/rotate-key': {
+	'/api/admins/{adminID}': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -117,8 +337,61 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** Rotate the signing key */
-		post: operations['postApiService-tokensRotate-key'];
+		post?: never;
+		/** Revoke admin access */
+		delete: operations['deleteApiAdminsByAdminID'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/admins': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** List admins */
+		get: operations['getApiAdmins'];
+		put?: never;
+		/** Grant admin access */
+		post: operations['postApiAdmins'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/admin/failures': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** List recent collection failures */
+		get: operations['getApiAdminFailures'];
+		put?: never;
+		post?: never;
+		/** Clear all recorded failures */
+		delete: operations['deleteApiAdminFailures'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/service-tokens/{tokenID}/revoke': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Revoke a webhook token */
+		post: operations['postApiService-tokensByTokenIDRevoke'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -144,50 +417,85 @@ export interface paths {
 		patch: operations['patchApiMetricsByMetricID'];
 		trace?: never;
 	};
-	'/api/admin/failures/{failureID}': {
+	'/api/admin/queues': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		get?: never;
+		/** Inspect queue and scheduler health */
+		get: operations['getApiAdminQueues'];
 		put?: never;
 		post?: never;
-		/** Dismiss a recorded failure */
-		delete: operations['deleteApiAdminFailuresByFailureID'];
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
 		trace?: never;
 	};
-	'/api/admin/failures': {
+	'/api/resources': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		/** List recent collection failures */
-		get: operations['getApiAdminFailures'];
+		/** List resources */
+		get: operations['getApiResources'];
 		put?: never;
-		post?: never;
-		/** Clear all recorded failures */
-		delete: operations['deleteApiAdminFailures'];
+		/** Create resource */
+		post: operations['postApiResources'];
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
 		trace?: never;
 	};
-	'/api/insights/logins': {
+	'/api/organizations': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		/** Daily sign-ins by source kind or by source */
-		get: operations['getApiInsightsLogins'];
+		/** List named organizations */
+		get: operations['getApiOrganizations'];
+		put?: never;
+		/** Name an organization */
+		post: operations['postApiOrganizations'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/organizations/unclassified': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Domains with visits but no organization yet */
+		get: operations['getApiOrganizationsUnclassified'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/insights/series': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** One metric type's history, by day or week, whole or by platform */
+		get: operations['getApiInsightsSeries'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -215,112 +523,6 @@ export interface paths {
 		patch: operations['patchApiResourcesByResourceID'];
 		trace?: never;
 	};
-	'/api/vaults': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/** List vaults */
-		get: operations['getApiVaults'];
-		put?: never;
-		/** Create vault */
-		post: operations['postApiVaults'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/api/admins/{adminID}': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		put?: never;
-		post?: never;
-		/** Revoke admin access */
-		delete: operations['deleteApiAdminsByAdminID'];
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/api/metrics': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/** List metrics */
-		get: operations['getApiMetrics'];
-		put?: never;
-		/** Create metric */
-		post: operations['postApiMetrics'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/api/resources': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/** List resources */
-		get: operations['getApiResources'];
-		put?: never;
-		/** Create resource */
-		post: operations['postApiResources'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/api/admins': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/** List admins */
-		get: operations['getApiAdmins'];
-		put?: never;
-		/** Grant admin access */
-		post: operations['postApiAdmins'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/api/resources/{resourceID}/collect': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		put?: never;
-		/** Collect resource now */
-		post: operations['postApiResourcesByResourceIDCollect'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
 	'/api/accounts/{accountID}': {
 		parameters: {
 			query?: never;
@@ -340,7 +542,25 @@ export interface paths {
 		patch: operations['patchApiAccountsByAccountID'];
 		trace?: never;
 	};
-	'/api/resources/{resourceID}/logins': {
+	'/api/accounts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** List accounts */
+		get: operations['getApiAccounts'];
+		put?: never;
+		/** Create account */
+		post: operations['postApiAccounts'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/organizations/{organizationID}': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -348,69 +568,14 @@ export interface paths {
 			cookie?: never;
 		};
 		get?: never;
-		put?: never;
-		/**
-		 * Record one day of sign-in counts by source
-		 * @description Replaces whatever was stored for that day. Counts only, never identities.
-		 */
-		post: operations['postApiResourcesByResourceIDLogins'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/api/service-tokens/{tokenID}/revoke': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		put?: never;
-		/** Revoke a webhook token */
-		post: operations['postApiService-tokensByTokenIDRevoke'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/api/resources/{resourceID}/metrics': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		put?: never;
-		/** Record a metric for one resource */
-		post: operations['postApiResourcesByResourceIDMetrics'];
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/api/vaults/{vaultID}': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/** Get vault by ID */
-		get: operations['getApiVaultsByVaultID'];
-		put?: never;
+		/** Replace an organization's name and type */
+		put: operations['putApiOrganizationsByOrganizationID'];
 		post?: never;
-		/** Delete vault */
-		delete: operations['deleteApiVaultsByVaultID'];
+		/** Forget an organization's name */
+		delete: operations['deleteApiOrganizationsByOrganizationID'];
 		options?: never;
 		head?: never;
-		/** Update token in vault */
-		patch: operations['patchApiVaultsByVaultID'];
+		patch?: never;
 		trace?: never;
 	};
 	'/api/releases': {
@@ -431,15 +596,15 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/api/insights/summary': {
+	'/api/insights/visits': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		/** Totals and daily series for every metric type in scope */
-		get: operations['getApiInsightsSummary'];
+		/** Daily visits per portal service */
+		get: operations['getApiInsightsVisits'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -448,228 +613,27 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/api/releases/{releaseID}': {
+	'/api/organizations/import': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		/** Get release by ID */
-		get: operations['getApiReleasesByReleaseID'];
+		get?: never;
 		put?: never;
-		post?: never;
-		/** Delete release */
-		delete: operations['deleteApiReleasesByReleaseID'];
+		/** Add or replace many organizations by domain */
+		post: operations['postApiOrganizationsImport'];
+		delete?: never;
 		options?: never;
 		head?: never;
-		/** Update release */
-		patch: operations['patchApiReleasesByReleaseID'];
+		patch?: never;
 		trace?: never;
 	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
 	schemas: {
-		InsightsResourcePage: {
-			rows: components['schemas']['InsightResourceRow'][];
-			/** Format: int64 */
-			total: number;
-		};
-		LoginDayReceipt: {
-			/** Format: int64 */
-			logins: number;
-			day: string;
-			/** Format: int64 */
-			sources: number;
-		};
-		ResourceUpdate: {
-			type?: components['schemas']['ResourceType'];
-			/** Format: int64 */
-			collectionIntervalDays?: number | null;
-			name?: string | null;
-		};
-		VaultPublic: {
-			/** Format: uuid */
-			accountID?: string | null;
-			/** Format: date-time */
-			expiresAt?: string | null;
-			/** Format: uuid */
-			id?: string | null;
-			name?: string | null;
-			/** Format: date-time */
-			createdAt?: string | null;
-			/** Format: date-time */
-			updatedAt?: string | null;
-		};
-		LoginSeries: {
-			groupBy: components['schemas']['LoginGrouping'];
-			reportedDays: string[];
-			groups: components['schemas']['LoginGroup'][];
-			from: string;
-			to: string;
-		};
-		MetricPublic: {
-			/** Format: double */
-			reading?: number | null;
-			/** Format: uuid */
-			id?: string | null;
-			type?: components['schemas']['MetricType'];
-			/** Format: uuid */
-			resourceID?: string | null;
-			/** Format: date-time */
-			recordedAt?: string | null;
-		};
-		/** @enum {string} */
-		ResourceType:
-			'agent' | 'container' | 'dataset' | 'model' | 'package' | 'repository' | 'service';
-		ServiceTokenPublic: {
-			label?: string | null;
-			/** Format: uuid */
-			id?: string | null;
-			/** Format: date-time */
-			createdAt?: string | null;
-			/** Format: date-time */
-			revokedAt?: string | null;
-			/** Format: date-time */
-			expiresAt?: string | null;
-			/** Format: uuid */
-			resourceID?: string | null;
-			/** Format: uuid */
-			jti?: string | null;
-		};
-		/** @enum {string} */
-		InsightBucket: 'day' | 'week';
-		VaultCreate: {
-			/** Format: uuid */
-			accountID: string;
-			token: string;
-			expires: components['schemas']['VaultExpires'];
-		};
-		PatraCardPublic: {
-			gated?: boolean | null;
-			category?: string | null;
-			sourceURL?: string | null;
-			author?: string | null;
-			format?: string | null;
-			version?: string | null;
-			modelType?: string | null;
-			keywords?: string[] | null;
-			uuid: string;
-			license?: string | null;
-			inputType?: string | null;
-			framework?: string | null;
-			size?: string | null;
-			/** Format: date-time */
-			updatedAt?: string | null;
-			kind: components['schemas']['PatraCardKind'];
-			/** Format: int64 */
-			publicationYear?: number | null;
-			description?: string | null;
-			/** Format: double */
-			accuracy?: number | null;
-		};
-		MetricCreateForResource: {
-			type: components['schemas']['MetricType'];
-			/** Format: double */
-			reading: number;
-		};
-		WatermarkInsight: {
-			/** Format: uuid */
-			resourceID: string;
-			type: components['schemas']['MetricType'];
-			/** Format: date-time */
-			countedThrough: string;
-			/** Format: uuid */
-			id?: string | null;
-			resourceName: string;
-			/** Format: date-time */
-			updatedAt?: string | null;
-		};
-		VaultExpires: {
-			/** Format: int64 */
-			year: number;
-			/** Format: int64 */
-			day: number;
-			/** Format: int64 */
-			month: number;
-		};
-		JobFailureInsight: {
-			subject: string;
-			/** Format: uuid */
-			id?: string | null;
-			details: string;
-			severity: string;
-			/** Format: uuid */
-			accountID?: string | null;
-			/** Format: uuid */
-			resourceID?: string | null;
-			identifier: string;
-			job: string;
-			/** Format: date-time */
-			failedAt: string;
-		};
-		InsightsSummary: {
-			tiles: components['schemas']['InsightTile'][];
-			/** Format: date-time */
-			generatedAt: string;
-			from: string;
-			to: string;
-		};
-		ResourceResourceLink: {
-			/** Format: uuid */
-			id?: string | null;
-			name?: string | null;
-			platform?: components['schemas']['Platform'];
-		};
-		LoginSourceCount: {
-			/** Format: int64 */
-			logins: number;
-			kind: components['schemas']['LoginSourceKind'];
-			name: string;
-			/** Format: int64 */
-			uniqueUsers: number;
-		};
-		AccountPublic: {
-			/** Format: date-time */
-			deletedAt?: string | null;
-			platform?: components['schemas']['Platform'];
-			name?: string | null;
-			/** Format: int64 */
-			followers?: number | null;
-			/** Format: date-time */
-			updatedAt?: string | null;
-			resources?: components['schemas']['ResourcePublic'][] | null;
-			/** Format: uuid */
-			id?: string | null;
-			vault?: components['schemas']['VaultPublic'];
-			/** Format: date-time */
-			createdAt?: string | null;
-		};
-		LoginDayReport: {
-			day: string;
-			sources: components['schemas']['LoginSourceCount'][];
-		};
-		ServiceTokenMinted: {
-			endpoint: string;
-			serviceToken: components['schemas']['ServiceTokenPublic'];
-			token: string;
-		};
-		AccountUpdate: {
-			/** Format: int64 */
-			followers?: number | null;
-		};
-		ReleaseUpdate: {
-			/** Format: int64 */
-			year?: number | null;
-			/** Format: int64 */
-			month?: number | null;
-			version?: string | null;
-		};
-		AccountCreate: {
-			platform: components['schemas']['Platform'];
-			name: string;
-		};
 		/**
 		 * @description • tacc → tacc
 		 *     • institution → institution
@@ -678,126 +642,42 @@ export interface components {
 		 * @enum {string}
 		 */
 		LoginSourceKind: 'tacc' | 'institution' | 'globus_id' | 'social';
-		InsightResourceRow: {
-			kind: components['schemas']['ResourceType'];
-			platform: components['schemas']['Platform'];
-			spark: components['schemas']['InsightPoint'][];
-			/** Format: uuid */
-			id: string;
-			account: string;
-			name: string;
-			latest: {
-				[key: string]: number;
-			};
-			atStart: {
-				[key: string]: number;
-			};
-			/** Format: date-time */
-			lastCollectedAt?: string | null;
-		};
-		ResourcePublic: {
-			/** Format: date-time */
-			createdAt?: string | null;
-			links?: components['schemas']['ResourceResourceLink'][] | null;
-			/** Format: date-time */
-			deletedAt?: string | null;
-			/** Format: int64 */
-			collectionIntervalDays?: number | null;
-			/** Format: uuid */
-			id?: string | null;
-			releases?: components['schemas']['ReleasePublic'][] | null;
-			type?: components['schemas']['ResourceType'];
-			/** Format: uuid */
-			accountID?: string | null;
-			name?: string | null;
-			card?: components['schemas']['PatraCardPublic'];
-			/** Format: date-time */
-			nextCollectionAt?: string | null;
-			/** Format: date-time */
-			updatedAt?: string | null;
-			metrics?: components['schemas']['MetricPublic'][] | null;
-		};
-		/** @enum {string} */
-		InsightKind: 'lifetime' | 'window' | 'gauge';
-		ServiceTokenControllerRotatedKey: {
-			message: string;
-			activeKid: string;
-		};
-		MetricUpdate: {
-			type?: components['schemas']['MetricType'];
-			/** Format: double */
-			reading?: number | null;
-		};
-		AdminPublic: {
-			addedBy?: string | null;
-			/** Format: date-time */
-			createdAt?: string | null;
-			/** Format: uuid */
-			id?: string | null;
-			username?: string | null;
-			isRoot?: boolean | null;
-		};
-		ReleaseCreate: {
-			/** Format: uuid */
-			resourceID: string;
-			/** Format: int64 */
-			year: number;
-			/** Format: int64 */
-			month: number;
-			version: string;
-		};
-		ServiceTokenCreate: {
-			/** Format: uuid */
-			resourceID: string;
-			/** Format: int64 */
-			expiresInDays?: number | null;
-			label: string;
-		};
-		InsightPoint: {
-			t: string;
-			/** Format: double */
-			v: number;
-		};
-		MetricCreate: {
-			type: components['schemas']['MetricType'];
-			/** Format: uuid */
-			resourceID: string;
-			/** Format: double */
-			reading: number;
-		};
-		/** @enum {string} */
-		PatraCardKind: 'model' | 'datasheet';
-		QueueInsight: {
-			/** Format: date-time */
-			schedulerLastSeenAt?: string | null;
-			schedulerState: string;
-			queue: string;
-			/** Format: int64 */
-			processing: number;
-			/** Format: int64 */
-			pending: number;
-		};
-		InsightTile: {
-			type: components['schemas']['MetricType'];
-			/** Format: double */
-			current: number;
-			series: components['schemas']['InsightPoint'][];
-			kind: components['schemas']['InsightKind'];
-			/** Format: double */
-			atStart?: number | null;
-		};
 		AdminCreate: {
 			username: string;
 		};
-		/** @enum {string} */
-		InsightOrder: 'asc' | 'desc';
-		InsightSeriesGroup: {
-			key: string;
-			points: components['schemas']['InsightPoint'][];
+		LoginSourceCount: {
+			kind: components['schemas']['LoginSourceKind'];
+			name: string;
+			/** Format: int64 */
+			logins: number;
+			/** Format: int64 */
+			uniqueUsers: number;
 		};
-		VaultUpdate: {
-			token: string;
-			expires: components['schemas']['VaultExpires'];
+		LoginDayReport: {
+			sources: components['schemas']['LoginSourceCount'][];
+			day: string;
+		};
+		/** @enum {string} */
+		VisitEvent: 'opened' | 'used';
+		AccountUpdate: {
+			/** Format: int64 */
+			followers?: number | null;
+		};
+		LoginDayReceipt: {
+			/** Format: int64 */
+			logins: number;
+			/** Format: int64 */
+			sources: number;
+			day: string;
+		};
+		/** @enum {string} */
+		InsightKind: 'lifetime' | 'window' | 'gauge';
+		InsightsSummary: {
+			to: string;
+			/** Format: date-time */
+			generatedAt: string;
+			from: string;
+			tiles: components['schemas']['InsightTile'][];
 		};
 		/** @enum {string} */
 		MetricType:
@@ -816,8 +696,413 @@ export interface components {
 			| 'downloadsAllTime'
 			| 'pullsAllTime'
 			| 'viewsAllTime';
+		AccountPublic: {
+			vault?: components['schemas']['VaultPublic'];
+			/** Format: date-time */
+			deletedAt?: string | null;
+			/** Format: date-time */
+			createdAt?: string | null;
+			name?: string | null;
+			/** Format: uuid */
+			id?: string | null;
+			platform?: components['schemas']['Platform'];
+			/** Format: int64 */
+			followers?: number | null;
+			resources?: components['schemas']['ResourcePublic'][] | null;
+			/** Format: date-time */
+			updatedAt?: string | null;
+		};
+		ServiceTokenMinted: {
+			token: string;
+			endpoint: string;
+			serviceToken: components['schemas']['ServiceTokenPublic'];
+		};
+		InsightsResourcePage: {
+			/** Format: int64 */
+			total: number;
+			rows: components['schemas']['InsightResourceRow'][];
+		};
+		WatermarkInsight: {
+			/** Format: date-time */
+			updatedAt?: string | null;
+			resourceName: string;
+			type: components['schemas']['MetricType'];
+			/** Format: date-time */
+			countedThrough: string;
+			/** Format: uuid */
+			resourceID: string;
+			/** Format: uuid */
+			id?: string | null;
+		};
+		ReleasePublic: {
+			/** Format: date-time */
+			releasedAt?: string | null;
+			/** Format: uuid */
+			resourceID?: string | null;
+			/** Format: uuid */
+			id?: string | null;
+			version?: string | null;
+		};
+		ResourceCreate: {
+			name: string;
+			type: components['schemas']['ResourceType'];
+			/** Format: uuid */
+			accountID: string;
+			/** Format: int64 */
+			collectionIntervalDays?: number | null;
+		};
+		ResourcePublic: {
+			links?: components['schemas']['ResourceResourceLink'][] | null;
+			name?: string | null;
+			releases?: components['schemas']['ReleasePublic'][] | null;
+			/** Format: int64 */
+			collectionIntervalDays?: number | null;
+			card?: components['schemas']['PatraCardPublic'];
+			/** Format: date-time */
+			nextCollectionAt?: string | null;
+			/** Format: date-time */
+			createdAt?: string | null;
+			/** Format: date-time */
+			updatedAt?: string | null;
+			metrics?: components['schemas']['MetricPublic'][] | null;
+			type?: components['schemas']['ResourceType'];
+			/** Format: date-time */
+			deletedAt?: string | null;
+			/** Format: uuid */
+			id?: string | null;
+			/** Format: uuid */
+			accountID?: string | null;
+		};
+		InsightResourceRow: {
+			account: string;
+			atStart: {
+				[key: string]: number;
+			};
+			/** Format: uuid */
+			id: string;
+			latest: {
+				[key: string]: number;
+			};
+			/** Format: date-time */
+			lastCollectedAt?: string | null;
+			name: string;
+			kind: components['schemas']['ResourceType'];
+			spark: components['schemas']['InsightPoint'][];
+			platform: components['schemas']['Platform'];
+		};
+		/**
+		 * @description • academia → academia
+		 *     • national_lab → nationalLab
+		 *     • industry → industry
+		 *     • government → government
+		 *     • nonprofit → nonprofit
+		 *     • other → other
+		 * @enum {string}
+		 */
+		OrganizationType:
+			'academia' | 'national_lab' | 'industry' | 'government' | 'nonprofit' | 'other';
+		ResourceResourceLink: {
+			/** Format: uuid */
+			id?: string | null;
+			name?: string | null;
+			platform?: components['schemas']['Platform'];
+		};
+		ResourceUpdate: {
+			name?: string | null;
+			type?: components['schemas']['ResourceType'];
+			/** Format: int64 */
+			collectionIntervalDays?: number | null;
+		};
+		MetricUpdate: {
+			type?: components['schemas']['MetricType'];
+			/** Format: double */
+			reading?: number | null;
+		};
+		InsightSeriesGroup: {
+			points: components['schemas']['InsightPoint'][];
+			key: string;
+		};
+		VisitReport: {
+			event?: components['schemas']['VisitEvent'];
+			service: string;
+		};
+		/** @enum {string} */
+		InsightBucket: 'day' | 'week';
+		VisitOrganizationService: {
+			name: string;
+			portalID: string;
+			/** Format: int64 */
+			opened: number;
+			/** Format: int64 */
+			used: number;
+		};
+		VisitOrganizationCount: {
+			name: string;
+			kind: string;
+			key: string;
+			services: components['schemas']['VisitOrganizationService'][];
+			/** Format: int64 */
+			opened: number;
+			/** Format: int64 */
+			used: number;
+		};
+		PortalServiceWrite: {
+			isPublic?: boolean | null;
+			name: string;
+			portalID: string;
+			/** Format: uuid */
+			resourceID?: string | null;
+		};
+		LoginGroup: {
+			name: string;
+			kind?: components['schemas']['LoginSourceKind'];
+			/** Format: int64 */
+			logins: number;
+			key: string;
+			points: components['schemas']['LoginPoint'][];
+		};
+		/** @enum {string} */
+		PatraCardKind: 'model' | 'datasheet';
+		OrganizationPublic: {
+			domain: string;
+			name: string;
+			type: components['schemas']['OrganizationType'];
+			/** Format: date-time */
+			updatedAt?: string | null;
+			/** Format: uuid */
+			id: string;
+		};
+		OrganizationImport: {
+			/** Format: int64 */
+			imported: number;
+		};
+		JobFailureInsight: {
+			job: string;
+			/** Format: uuid */
+			resourceID?: string | null;
+			details: string;
+			/** Format: uuid */
+			id?: string | null;
+			identifier: string;
+			/** Format: uuid */
+			accountID?: string | null;
+			/** Format: date-time */
+			failedAt: string;
+			severity: string;
+			subject: string;
+		};
+		ServiceTokenControllerRotatedKey: {
+			message: string;
+			activeKid: string;
+		};
+		VisitCounts: {
+			/** Format: int64 */
+			usedSignedIn: number;
+			/** Format: int64 */
+			openedSignedIn: number;
+			/** Format: int64 */
+			openedAnonymous: number;
+			/** Format: int64 */
+			usedAnonymous: number;
+		};
+		/** @enum {string} */
+		InsightOrder: 'asc' | 'desc';
 		/** @enum {string} */
 		Platform: 'github' | 'ghcr' | 'huggingface' | 'npm' | 'pypi' | 'patra';
+		AdminPublic: {
+			isRoot?: boolean | null;
+			username?: string | null;
+			addedBy?: string | null;
+			/** Format: uuid */
+			id?: string | null;
+			/** Format: date-time */
+			createdAt?: string | null;
+		};
+		VisitServiceSeries: {
+			isPublic: boolean;
+			name: string;
+			totals: components['schemas']['VisitCounts'];
+			points: components['schemas']['VisitPoint'][];
+			portalID: string;
+			/** Format: uuid */
+			resourceID?: string | null;
+		};
+		QueueInsight: {
+			/** Format: int64 */
+			processing: number;
+			/** Format: int64 */
+			pending: number;
+			queue: string;
+			/** Format: date-time */
+			schedulerLastSeenAt?: string | null;
+			schedulerState: string;
+		};
+		VaultUpdate: {
+			token: string;
+			expires: components['schemas']['VaultExpires'];
+		};
+		LoginSeries: {
+			to: string;
+			groupBy: components['schemas']['LoginGrouping'];
+			reportedDays: string[];
+			from: string;
+			groups: components['schemas']['LoginGroup'][];
+		};
+		MetricCreateForResource: {
+			type: components['schemas']['MetricType'];
+			/** Format: double */
+			reading: number;
+		};
+		VisitSeries: {
+			to: string;
+			from: string;
+			services: components['schemas']['VisitServiceSeries'][];
+		};
+		MetricCreate: {
+			type: components['schemas']['MetricType'];
+			/** Format: double */
+			reading: number;
+			/** Format: uuid */
+			resourceID: string;
+		};
+		InsightTile: {
+			/** Format: double */
+			current: number;
+			type: components['schemas']['MetricType'];
+			kind: components['schemas']['InsightKind'];
+			series: components['schemas']['InsightPoint'][];
+			/** Format: double */
+			atStart?: number | null;
+		};
+		PatraCardPublic: {
+			author?: string | null;
+			framework?: string | null;
+			license?: string | null;
+			keywords?: string[] | null;
+			version?: string | null;
+			inputType?: string | null;
+			modelType?: string | null;
+			description?: string | null;
+			size?: string | null;
+			/** Format: double */
+			accuracy?: number | null;
+			kind: components['schemas']['PatraCardKind'];
+			/** Format: date-time */
+			updatedAt?: string | null;
+			gated?: boolean | null;
+			uuid: string;
+			/** Format: int64 */
+			publicationYear?: number | null;
+			category?: string | null;
+			format?: string | null;
+			sourceURL?: string | null;
+		};
+		VaultCreate: {
+			token: string;
+			/** Format: uuid */
+			accountID: string;
+			expires: components['schemas']['VaultExpires'];
+		};
+		VisitOrganizationBreakdown: {
+			to: string;
+			grouped: boolean;
+			from: string;
+			kinds: components['schemas']['VisitKindCount'][];
+			organizations: components['schemas']['VisitOrganizationCount'][];
+			/** Format: int64 */
+			minimumPublicCount: number;
+			service?: string | null;
+		};
+		VaultExpires: {
+			/** Format: int64 */
+			month: number;
+			/** Format: int64 */
+			year: number;
+			/** Format: int64 */
+			day: number;
+		};
+		VisitPoint: {
+			t: string;
+			counts: components['schemas']['VisitCounts'];
+		};
+		/** @enum {string} */
+		ResourceType:
+			'agent' | 'container' | 'dataset' | 'model' | 'package' | 'repository' | 'service';
+		ServiceTokenCreate: {
+			/** Format: uuid */
+			resourceID: string;
+			label: string;
+			/** Format: int64 */
+			expiresInDays?: number | null;
+		};
+		VaultPublic: {
+			/** Format: date-time */
+			updatedAt?: string | null;
+			name?: string | null;
+			/** Format: date-time */
+			expiresAt?: string | null;
+			/** Format: uuid */
+			accountID?: string | null;
+			/** Format: uuid */
+			id?: string | null;
+			/** Format: date-time */
+			createdAt?: string | null;
+		};
+		VisitKindCount: {
+			kind: string;
+			/** Format: int64 */
+			opened: number;
+			/** Format: int64 */
+			used: number;
+		};
+		ReleaseUpdate: {
+			version?: string | null;
+			/** Format: int64 */
+			month?: number | null;
+			/** Format: int64 */
+			year?: number | null;
+		};
+		InsightPoint: {
+			/** Format: double */
+			v: number;
+			t: string;
+		};
+		LoginPoint: {
+			/** Format: int64 */
+			uniqueUsers: number;
+			/** Format: int64 */
+			logins: number;
+			t: string;
+		};
+		ReleaseCreate: {
+			version: string;
+			/** Format: int64 */
+			month: number;
+			/** Format: int64 */
+			year: number;
+			/** Format: uuid */
+			resourceID: string;
+		};
+		ServiceTokenPublic: {
+			/** Format: uuid */
+			resourceID?: string | null;
+			/** Format: uuid */
+			id?: string | null;
+			/** Format: date-time */
+			expiresAt?: string | null;
+			/** Format: date-time */
+			revokedAt?: string | null;
+			/** Format: uuid */
+			jti?: string | null;
+			/** Format: date-time */
+			createdAt?: string | null;
+			label?: string | null;
+		};
+		UnclassifiedDomain: {
+			domain: string;
+			/** Format: int64 */
+			visits: number;
+		};
 		InsightsSeries: {
 			type: components['schemas']['MetricType'];
 			groups: components['schemas']['InsightSeriesGroup'][];
@@ -825,39 +1110,38 @@ export interface components {
 		};
 		/** @enum {string} */
 		InsightGrouping: 'none' | 'platform';
-		/** @enum {string} */
-		LoginGrouping: 'kind' | 'source';
-		ResourceCreate: {
-			type: components['schemas']['ResourceType'];
-			/** Format: int64 */
-			collectionIntervalDays?: number | null;
-			/** Format: uuid */
-			accountID: string;
+		PortalServicePublic: {
+			isPublic: boolean;
 			name: string;
-		};
-		LoginPoint: {
-			/** Format: int64 */
-			logins: number;
-			t: string;
-			/** Format: int64 */
-			uniqueUsers: number;
-		};
-		ReleasePublic: {
 			/** Format: date-time */
-			releasedAt?: string | null;
+			createdAt?: string | null;
+			portalID: string;
 			/** Format: uuid */
-			id?: string | null;
-			version?: string | null;
+			id: string;
 			/** Format: uuid */
 			resourceID?: string | null;
 		};
-		LoginGroup: {
-			/** Format: int64 */
-			logins: number;
-			key: string;
-			points: components['schemas']['LoginPoint'][];
+		MetricPublic: {
+			/** Format: date-time */
+			recordedAt?: string | null;
+			/** Format: uuid */
+			resourceID?: string | null;
+			/** Format: double */
+			reading?: number | null;
+			type?: components['schemas']['MetricType'];
+			/** Format: uuid */
+			id?: string | null;
+		};
+		/** @enum {string} */
+		LoginGrouping: 'kind' | 'source';
+		OrganizationWrite: {
+			domain: string;
 			name: string;
-			kind?: components['schemas']['LoginSourceKind'];
+			type: components['schemas']['OrganizationType'];
+		};
+		AccountCreate: {
+			name: string;
+			platform: components['schemas']['Platform'];
 		};
 	};
 	responses: never;
@@ -868,34 +1152,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-	getApiInsightsSeries: {
-		parameters: {
-			query?: {
-				from?: string | null;
-				to?: string | null;
-				platform?: components['schemas']['Platform'];
-				resourceID?: string | null;
-				type?: components['schemas']['MetricType'];
-				bucket?: components['schemas']['InsightBucket'];
-				groupBy?: components['schemas']['InsightGrouping'];
-			};
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description OK */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['InsightsSeries'];
-				};
-			};
-		};
-	};
 	'getApiService-tokens': {
 		parameters: {
 			query?: never;
@@ -940,7 +1196,98 @@ export interface operations {
 			};
 		};
 	};
-	getApiAdminQueues: {
+	postApiResourcesByResourceIDMetrics: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				resourceID: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MetricCreateForResource'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MetricPublic'];
+				};
+			};
+		};
+	};
+	postApiVisits: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['VisitReport'];
+			};
+		};
+		responses: never;
+	};
+	getApiInsightsSummary: {
+		parameters: {
+			query?: {
+				from?: string | null;
+				to?: string | null;
+				platform?: components['schemas']['Platform'];
+				resourceID?: string | null;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['InsightsSummary'];
+				};
+			};
+		};
+	};
+	postApiResourcesByResourceIDLogins: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				resourceID: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LoginDayReport'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LoginDayReceipt'];
+				};
+			};
+		};
+	};
+	'postApiService-tokensRotate-key': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -955,10 +1302,187 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['QueueInsight'];
+					'application/json': components['schemas']['ServiceTokenControllerRotatedKey'];
 				};
 			};
 		};
+	};
+	postApiResourcesByResourceIDCollect: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				resourceID: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Accepted */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ResourcePublic'];
+				};
+			};
+		};
+	};
+	getApiInsightsLogins: {
+		parameters: {
+			query?: {
+				from?: string | null;
+				to?: string | null;
+				resourceID?: string | null;
+				groupBy?: components['schemas']['LoginGrouping'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LoginSeries'];
+				};
+			};
+		};
+	};
+	'getApiPortal-services': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PortalServicePublic'][];
+				};
+			};
+		};
+	};
+	'postApiPortal-services': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PortalServiceWrite'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PortalServicePublic'];
+				};
+			};
+		};
+	};
+	getApiMetrics: {
+		parameters: {
+			query?: {
+				resourceID?: string | null;
+				type?: components['schemas']['MetricType'];
+				limit?: number | null;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MetricPublic'][];
+				};
+			};
+		};
+	};
+	postApiMetrics: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MetricCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MetricPublic'];
+				};
+			};
+		};
+	};
+	'putApiPortal-servicesByServiceID': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				serviceID: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PortalServiceWrite'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PortalServicePublic'];
+				};
+			};
+		};
+	};
+	'deleteApiPortal-servicesByServiceID': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				serviceID: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: never;
 	};
 	getApiAdminWatermarks: {
 		parameters: {
@@ -980,7 +1504,91 @@ export interface operations {
 			};
 		};
 	};
-	getApiAccounts: {
+	getApiVaultsByVaultID: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				vaultID: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VaultPublic'];
+				};
+			};
+		};
+	};
+	deleteApiVaultsByVaultID: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				vaultID: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: never;
+	};
+	patchApiVaultsByVaultID: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				vaultID: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['VaultUpdate'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VaultPublic'];
+				};
+			};
+		};
+	};
+	getApiInsightsVisitsOrganizations: {
+		parameters: {
+			query?: {
+				from?: string | null;
+				to?: string | null;
+				service?: string | null;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VisitOrganizationBreakdown'];
+				};
+			};
+		};
+	};
+	getApiVaults: {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -995,12 +1603,12 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['AccountPublic'][];
+					'application/json': components['schemas']['VaultPublic'][];
 				};
 			};
 		};
 	};
-	postApiAccounts: {
+	postApiVaults: {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -1009,7 +1617,7 @@ export interface operations {
 		};
 		requestBody: {
 			content: {
-				'application/json': components['schemas']['AccountCreate'];
+				'application/json': components['schemas']['VaultCreate'];
 			};
 		};
 		responses: {
@@ -1019,7 +1627,79 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['AccountPublic'];
+					'application/json': components['schemas']['VaultPublic'];
+				};
+			};
+		};
+	};
+	deleteApiAdminFailuresByFailureID: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				failureID: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: never;
+	};
+	getApiReleasesByReleaseID: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				releaseID: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ReleasePublic'];
+				};
+			};
+		};
+	};
+	deleteApiReleasesByReleaseID: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				releaseID: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: never;
+	};
+	patchApiReleasesByReleaseID: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				releaseID: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ReleaseUpdate'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ReleasePublic'];
 				};
 			};
 		};
@@ -1054,7 +1734,19 @@ export interface operations {
 			};
 		};
 	};
-	'postApiService-tokensRotate-key': {
+	deleteApiAdminsByAdminID: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				adminID: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: never;
+	};
+	getApiAdmins: {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -1069,7 +1761,83 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['ServiceTokenControllerRotatedKey'];
+					'application/json': components['schemas']['AdminPublic'][];
+				};
+			};
+		};
+	};
+	postApiAdmins: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AdminCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AdminPublic'];
+				};
+			};
+		};
+	};
+	getApiAdminFailures: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['JobFailureInsight'][];
+				};
+			};
+		};
+	};
+	deleteApiAdminFailures: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: never;
+	};
+	'postApiService-tokensByTokenIDRevoke': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tokenID: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ServiceTokenPublic'];
 				};
 			};
 		};
@@ -1134,19 +1902,7 @@ export interface operations {
 			};
 		};
 	};
-	deleteApiAdminFailuresByFailureID: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				failureID: string;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: never;
-	};
-	getApiAdminFailures: {
+	getApiAdminQueues: {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -1161,12 +1917,12 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['JobFailureInsight'][];
+					'application/json': components['schemas']['QueueInsight'];
 				};
 			};
 		};
 	};
-	deleteApiAdminFailures: {
+	getApiResources: {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -1174,15 +1930,116 @@ export interface operations {
 			cookie?: never;
 		};
 		requestBody?: never;
-		responses: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ResourcePublic'][];
+				};
+			};
+		};
 	};
-	getApiInsightsLogins: {
+	postApiResources: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ResourceCreate'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ResourcePublic'];
+				};
+			};
+		};
+	};
+	getApiOrganizations: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OrganizationPublic'][];
+				};
+			};
+		};
+	};
+	postApiOrganizations: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['OrganizationWrite'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OrganizationPublic'];
+				};
+			};
+		};
+	};
+	getApiOrganizationsUnclassified: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['UnclassifiedDomain'][];
+				};
+			};
+		};
+	};
+	getApiInsightsSeries: {
 		parameters: {
 			query?: {
 				from?: string | null;
 				to?: string | null;
+				platform?: components['schemas']['Platform'];
 				resourceID?: string | null;
-				groupBy?: components['schemas']['LoginGrouping'];
+				type?: components['schemas']['MetricType'];
+				bucket?: components['schemas']['InsightBucket'];
+				groupBy?: components['schemas']['InsightGrouping'];
 			};
 			header?: never;
 			path?: never;
@@ -1196,7 +2053,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['LoginSeries'];
+					'application/json': components['schemas']['InsightsSeries'];
 				};
 			};
 		};
@@ -1252,220 +2109,6 @@ export interface operations {
 		responses: {
 			/** @description OK */
 			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ResourcePublic'];
-				};
-			};
-		};
-	};
-	getApiVaults: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description OK */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['VaultPublic'][];
-				};
-			};
-		};
-	};
-	postApiVaults: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['VaultCreate'];
-			};
-		};
-		responses: {
-			/** @description Created */
-			201: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['VaultPublic'];
-				};
-			};
-		};
-	};
-	deleteApiAdminsByAdminID: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				adminID: string;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: never;
-	};
-	getApiMetrics: {
-		parameters: {
-			query?: {
-				resourceID?: string | null;
-				type?: components['schemas']['MetricType'];
-				limit?: number | null;
-			};
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description OK */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['MetricPublic'][];
-				};
-			};
-		};
-	};
-	postApiMetrics: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['MetricCreate'];
-			};
-		};
-		responses: {
-			/** @description Created */
-			201: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['MetricPublic'];
-				};
-			};
-		};
-	};
-	getApiResources: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description OK */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ResourcePublic'][];
-				};
-			};
-		};
-	};
-	postApiResources: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['ResourceCreate'];
-			};
-		};
-		responses: {
-			/** @description Created */
-			201: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ResourcePublic'];
-				};
-			};
-		};
-	};
-	getApiAdmins: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description OK */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['AdminPublic'][];
-				};
-			};
-		};
-	};
-	postApiAdmins: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['AdminCreate'];
-			};
-		};
-		responses: {
-			/** @description Created */
-			201: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['AdminPublic'];
-				};
-			};
-		};
-	};
-	postApiResourcesByResourceIDCollect: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				resourceID: string;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Accepted */
-			202: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -1535,39 +2178,11 @@ export interface operations {
 			};
 		};
 	};
-	postApiResourcesByResourceIDLogins: {
+	getApiAccounts: {
 		parameters: {
 			query?: never;
 			header?: never;
-			path: {
-				resourceID: string;
-			};
-			cookie?: never;
-		};
-		requestBody: {
-			content: {
-				'application/json': components['schemas']['LoginDayReport'];
-			};
-		};
-		responses: {
-			/** @description OK */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['LoginDayReceipt'];
-				};
-			};
-		};
-	};
-	'postApiService-tokensByTokenIDRevoke': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				tokenID: string;
-			};
+			path?: never;
 			cookie?: never;
 		};
 		requestBody?: never;
@@ -1578,23 +2193,21 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['ServiceTokenPublic'];
+					'application/json': components['schemas']['AccountPublic'][];
 				};
 			};
 		};
 	};
-	postApiResourcesByResourceIDMetrics: {
+	postApiAccounts: {
 		parameters: {
 			query?: never;
 			header?: never;
-			path: {
-				resourceID: string;
-			};
+			path?: never;
 			cookie?: never;
 		};
 		requestBody: {
 			content: {
-				'application/json': components['schemas']['MetricCreateForResource'];
+				'application/json': components['schemas']['AccountCreate'];
 			};
 		};
 		responses: {
@@ -1604,57 +2217,23 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['MetricPublic'];
+					'application/json': components['schemas']['AccountPublic'];
 				};
 			};
 		};
 	};
-	getApiVaultsByVaultID: {
+	putApiOrganizationsByOrganizationID: {
 		parameters: {
 			query?: never;
 			header?: never;
 			path: {
-				vaultID: string;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description OK */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['VaultPublic'];
-				};
-			};
-		};
-	};
-	deleteApiVaultsByVaultID: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				vaultID: string;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: never;
-	};
-	patchApiVaultsByVaultID: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				vaultID: string;
+				organizationID: string;
 			};
 			cookie?: never;
 		};
 		requestBody: {
 			content: {
-				'application/json': components['schemas']['VaultUpdate'];
+				'application/json': components['schemas']['OrganizationWrite'];
 			};
 		};
 		responses: {
@@ -1664,10 +2243,22 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['VaultPublic'];
+					'application/json': components['schemas']['OrganizationPublic'];
 				};
 			};
 		};
+	};
+	deleteApiOrganizationsByOrganizationID: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				organizationID: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: never;
 	};
 	getApiReleases: {
 		parameters: {
@@ -1713,13 +2304,12 @@ export interface operations {
 			};
 		};
 	};
-	getApiInsightsSummary: {
+	getApiInsightsVisits: {
 		parameters: {
 			query?: {
 				from?: string | null;
 				to?: string | null;
-				platform?: components['schemas']['Platform'];
-				resourceID?: string | null;
+				service?: string | null;
 			};
 			header?: never;
 			path?: never;
@@ -1733,57 +2323,21 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['InsightsSummary'];
+					'application/json': components['schemas']['VisitSeries'];
 				};
 			};
 		};
 	};
-	getApiReleasesByReleaseID: {
+	postApiOrganizationsImport: {
 		parameters: {
 			query?: never;
 			header?: never;
-			path: {
-				releaseID: string;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description OK */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ReleasePublic'];
-				};
-			};
-		};
-	};
-	deleteApiReleasesByReleaseID: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				releaseID: string;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: never;
-	};
-	patchApiReleasesByReleaseID: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				releaseID: string;
-			};
+			path?: never;
 			cookie?: never;
 		};
 		requestBody: {
 			content: {
-				'application/json': components['schemas']['ReleaseUpdate'];
+				'application/json': components['schemas']['OrganizationWrite'][];
 			};
 		};
 		responses: {
@@ -1793,7 +2347,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['ReleasePublic'];
+					'application/json': components['schemas']['OrganizationImport'];
 				};
 			};
 		};

@@ -29,6 +29,9 @@ do. Each is written for a reader, an administrator or a developer.
 | [Correct a metric](how-to/correct-a-metric.md) | Administrator |
 | [Manage administrators](how-to/manage-administrators.md) | Administrator |
 | [Issue a service token](how-to/issue-a-service-token.md) | Administrator, Developer |
+| [Count portal service visits](how-to/count-portal-service-visits.md) | Administrator, Developer |
+| [Report visits from your app](how-to/report-visits-from-your-app.md) | Developer |
+| [Name the organizations visits come from](how-to/name-visiting-organizations.md) | Administrator |
 | [Report portal sign-ins](how-to/report-portal-sign-ins.md) | Administrator, Developer |
 | [Rotate the signing key](how-to/rotate-the-signing-key.md) | Administrator |
 | [Diagnose a collection failure](how-to/diagnose-a-collection-failure.md) | Administrator |
@@ -73,6 +76,7 @@ do. Each is written for a reader, an administrator or a developer.
 | [Reading the numbers](explanation/reading-the-numbers.md) | Reader | Readings, windows, lifetime totals, how tiles add up |
 | [How collection works](explanation/how-collection-works.md) | Administrator, Developer | Due dates, retries, windows, storage, Patra, GHCR |
 | [Access and sign-in](explanation/access-and-sign-in.md) | Administrator, Developer | Public reads, administrators, service tokens |
+| [Service visits](explanation/service-visits.md) | Administrator, Developer | Verified and signed-out visits, organizations, what a forgery can do |
 | [Portal sign-ins](explanation/portal-sign-ins.md) | Administrator, Developer | Counts by source, replaced days, the Other rule |
 | [Architecture](explanation/architecture.md) | Developer, Administrator | Processes, request path, source layout |
 | [The dashboard](explanation/the-dashboard.md) | Developer | Static build, summaries, URL state, charts |

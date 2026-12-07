@@ -7,6 +7,7 @@
 	import AppHeader from '#lib/components/app-header.svelte';
 	import { auth } from '#lib/auth.svelte.ts';
 	import { loadCatalog, type Catalog } from '#lib/data/catalog.ts';
+	import { reportVisit } from '#lib/visits.ts';
 
 	let { children } = $props();
 
@@ -19,6 +20,10 @@
 			// Each page reports its own load failure where the content would be; the header's
 			// picker simply stays empty rather than showing a second copy of the same error.
 			.catch(() => {});
+
+		// Count this visit to the dashboard, once per page load. Signed in through TapisUI's cookie,
+		// it counts as the user; signed out, as an anonymous visit to a public page.
+		return reportVisit('opened');
 	});
 </script>
 

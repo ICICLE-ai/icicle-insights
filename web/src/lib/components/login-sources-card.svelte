@@ -3,7 +3,8 @@
 	import type { LoginGroup, LoginGrouping, LoginSeries, LoginSourceKind } from '#lib/api/types.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.ts';
-	import TrendChart, { type TrendSeries } from '#lib/components/trend-chart.svelte';
+	import CountChart from '#lib/components/count-chart.svelte';
+	import type { TrendSeries } from '#lib/components/trend-chart.svelte';
 	import { whole } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
 
@@ -14,6 +15,9 @@
 	 * source the five largest named sources get a line each and the rest share one. The server has
 	 * already folded any source with fewer than five people that day into *Other*, so no name here
 	 * can point at one person.
+	 *
+	 * Google, GitHub and ORCID sign-ins are left out, as they are on Usage: those options are going
+	 * away and name no institution.
 	 */
 	let {
 		resourceID,
@@ -32,12 +36,12 @@
 	let groupBy = $state<LoginGrouping>('kind');
 
 	const KIND_LABELS: Record<LoginSourceKind, string> = {
-		tacc: 'TACC account',
+		tacc: 'TACC',
 		institution: 'Institution',
 		globus_id: 'Globus ID',
 		social: 'Google, GitHub or ORCID'
 	};
-	const KIND_ORDER: LoginSourceKind[] = ['tacc', 'institution', 'globus_id', 'social'];
+	const KIND_ORDER: LoginSourceKind[] = ['tacc', 'institution', 'globus_id'];
 	const NAMED_LINES = 5;
 
 	const data = query(() =>
@@ -51,9 +55,11 @@
 				? KIND_LABELS[group.kind]
 				: group.name;
 
+	/** Every group but the social sign-ins being retired. */
+	const groups = $derived((data.data?.groups ?? []).filter((g) => g.kind !== 'social'));
+
 	/** Groups as chart lines: kinds in a fixed order, sources largest first with a shared tail. */
 	const lines = $derived.by((): TrendSeries[] => {
-		const groups = data.data?.groups ?? [];
 		const toLine = (group: LoginGroup, color: string): TrendSeries => ({
 			key: group.key,
 			label: label(group),
@@ -87,7 +93,7 @@
 		return result;
 	});
 
-	const total = $derived((data.data?.groups ?? []).reduce((sum, g) => sum + g.logins, 0));
+	const total = $derived(groups.reduce((sum, g) => sum + g.logins, 0));
 	const reported = $derived(data.data?.reportedDays.length ?? 0);
 </script>
 
@@ -125,9 +131,9 @@
 				No sign-in counts have been reported for this range.
 			</p>
 		{:else}
-			<TrendChart
+			<CountChart
 				height={240}
-				label="Daily sign-ins to {resourceName} by {groupBy}, last {rangeText}"
+				label="Sign-ins to {resourceName} by {groupBy}, last {rangeText}"
 				series={lines}
 			/>
 			{#if groupBy === 'source'}

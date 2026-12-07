@@ -15,8 +15,8 @@ Present on every public screen.
 | Moon or sun button | Switches between light and dark themes |
 | **Admin**, or your username | Opens the admin console. Shows your username once you are signed in |
 
-The navigation under the header links **Overview**, **Models**, **Resources**, **Releases** and
-**Provenance**.
+The navigation under the header links **Overview**, **Models**, **Resources**, **Releases**,
+**Usage** and **Provenance**.
 
 ## URL parameters
 
@@ -77,7 +77,7 @@ record says *A model on Hugging Face.*
 | Heading | Name, platform, kind, owner, **Open on platform** |
 | Schedule | **Collected every**, **Next collection**, **Tracked since** |
 | Tiles and **Lifetime** | This resource's figures |
-| **Sign-ins** | Services only. Daily sign-ins **By kind** or **By source**. By source, the five largest sources get a line each. Sources under five people a day count as *Other* |
+| **Sign-ins** | Services only. Sign-ins **By kind** (**TACC**, **Institution**, **Globus ID**) or **By source**, shown as **Total · Daily · Weekly · Monthly**. By source, the five largest sources get a line each. Sources under five people a day count as *Other*. Google, GitHub and ORCID sign-ins are left out |
 | Charts | One per metric, each with **Show data table** |
 | **Releases** | Versions and their month |
 | **Also registered as** | The same artifact on other registries, as recorded by Patra |
@@ -90,6 +90,22 @@ record says *A model on Hugging Face.*
 | **Recent releases** | Releases inside the range, newest first. Filter by resource or version |
 
 Release dates are recorded to the month.
+
+## Usage (`/usage`)
+
+| Part | Contents |
+|---|---|
+| **Opened** or **Used** | Services opened in the portal, or really used, such as a submitted job |
+| **Signed in** or **Signed out** | Verified Tapis users, or signed-out visits to public pages. Signed out is not verified and is never added to signed in |
+| **Total · Daily · Weekly · Monthly** | A running total over the range, or counts per day, ISO week or month. Default **Total** |
+| Chart | The six largest services get a line each. The rest share **Everything else** |
+| Table | Every listed service, with its four totals over the range. Signed-out columns show — for private services |
+| **Organizations** | Signed-in visits by the organization of each account. **All services** or one service, and **Opened** or **Used** |
+| **By type** | A bar per type, plus **Not classified yet**. TACC-issued accounts show as **Texas Advanced Computing Center**, typed Academia |
+| Organizations table | **Organization**, **Type**, **Opened**, **Used**, and **Top services** when showing all services |
+| **Other organizations** | Every organization under 5 opens or uses in the range, merged. Administrators see each one |
+
+Each visitor counts once per service a day, so totals are user-days, not distinct people.
 
 ## Provenance (`/provenance`)
 

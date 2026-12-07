@@ -5,6 +5,9 @@ import type {
 	JobFailureInsight,
 	Metric,
 	MetricType,
+	Organization,
+	OrganizationWrite,
+	PortalService,
 	Platform,
 	QueueInsight,
 	Release,
@@ -12,6 +15,7 @@ import type {
 	ResourceType,
 	ServiceToken,
 	ServiceTokenMinted,
+	UnclassifiedDomain,
 	Vault,
 	WatermarkInsight
 } from '#lib/api/types.ts';
@@ -22,6 +26,14 @@ import { invalidateCatalog } from '#lib/data/catalog.ts';
  * changes accounts, resources or releases also drops the public pages' cached catalog, so the
  * dashboard reflects an edit without a reload.
  */
+
+/** What adding or editing a portal service sends. `portalID` is ignored on edit. */
+export interface PortalServiceWrite {
+	portalID: string;
+	name: string;
+	resourceID?: string;
+	isPublic: boolean;
+}
 
 export interface ExpirationDate {
 	day: number;
@@ -48,6 +60,23 @@ export const adminApi = {
 	dismissFailure: (id: string) => api<void>(`/admin/failures/${id}`, { method: 'DELETE' }),
 	clearFailures: () => api<void>('/admin/failures', { method: 'DELETE' }),
 	watermarks: () => api<WatermarkInsight[]>('/admin/watermarks'),
+
+	portalServices: () => api<PortalService[]>('/portal-services'),
+	createPortalService: (body: PortalServiceWrite) =>
+		api<PortalService>('/portal-services', { method: 'POST', body }),
+	updatePortalService: (id: string, body: PortalServiceWrite) =>
+		api<PortalService>(`/portal-services/${id}`, { method: 'PUT', body }),
+	deletePortalService: (id: string) => api<void>(`/portal-services/${id}`, { method: 'DELETE' }),
+
+	organizations: () => api<Organization[]>('/organizations'),
+	unclassifiedDomains: () => api<UnclassifiedDomain[]>('/organizations/unclassified'),
+	createOrganization: (body: OrganizationWrite) =>
+		api<Organization>('/organizations', { method: 'POST', body }),
+	importOrganizations: (body: OrganizationWrite[]) =>
+		api<{ imported: number }>('/organizations/import', { method: 'POST', body }),
+	updateOrganization: (id: string, body: OrganizationWrite) =>
+		api<Organization>(`/organizations/${id}`, { method: 'PUT', body }),
+	deleteOrganization: (id: string) => api<void>(`/organizations/${id}`, { method: 'DELETE' }),
 
 	createAccount: (body: { name: string; platform: Platform }) =>
 		writes(api<Account>('/accounts', { method: 'POST', body })),
