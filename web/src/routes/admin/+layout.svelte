@@ -10,6 +10,7 @@
 		ShieldCheck,
 		Tag,
 		Ticket,
+		AppWindow,
 		Users
 	} from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -45,6 +46,7 @@
 		{ href: '/admin/metrics', label: 'Metrics', icon: Ruler },
 		{ href: '/admin/vaults', label: 'Vaults', icon: KeyRound },
 		{ href: '/admin/service-tokens', label: 'Service tokens', icon: Ticket },
+		{ href: '/admin/portal-services', label: 'Portal services', icon: AppWindow },
 		{ href: '/admin/administrators', label: 'Administrators', icon: Users }
 	];
 

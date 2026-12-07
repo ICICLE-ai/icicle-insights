@@ -1,0 +1,65 @@
+# Service visits
+
+Why visits are counted the way they are, and what each figure can and cannot prove. For
+administrators and developers, and anyone asked how far the Usage page can be trusted.
+
+## A browser cannot keep a secret
+
+The portal is a React app. Anything it is given at build time ends up in the JavaScript every
+visitor downloads. A service token placed there would be readable by anyone, so none is handed out.
+
+Visits use what the browser already carries instead: the visitor's own Tapis token. Insights
+checks its signature, expiry and tenant, exactly as it does for administrators.
+
+## What a forged visit can do
+
+Anyone can send a request with `curl`. What decides the outcome is the token.
+
+- **No token:** refused, unless the service is a public page.
+- **A made-up or altered token:** the signature fails, so it is refused.
+- **A real account, scripted:** counted once per service a day, as one real visit would be.
+
+So every signed-in figure is a real ICICLE account, counted at most once a service a day. Faking
+many would take many real accounts.
+
+## Origin is a filter, not the guard
+
+Every visit must come from a listed site, the portal or the dashboard itself. That stops another
+website from posting through its own visitors' browsers. A script can set any `Origin`, which is
+why the token, not the origin, decides what counts.
+
+## Signed out is kept apart
+
+Public pages such as Insights and the Training Catalog are open to signed-out visitors. Those
+visits have no token, so they are counted once per network address a day. Someone with many
+addresses can inflate them. They are shown on request, labelled, and never added to the
+signed-in figures.
+
+## Nothing names a visitor
+
+Counting once a day needs to recognise a repeat. Insights hashes the visitor with a random key
+made for that day, and keeps the result in Valkey for two days. The key expires with it. After
+that not even the server can tell whether yesterday's visitor came back.
+
+The database holds only daily counts per service. No username, token or address is stored, so
+none can appear in a backup.
+
+## Nothing is stored as text
+
+A visit names a service by its portal id, and only listed ids are accepted. The event is
+`opened` or `used`. Bodies are capped at 1 KB and every query binds its values. A request cannot
+place text in the database or on the dashboard.
+
+## Opened is not used
+
+Opening a page shows that someone looked. Some services, such as a job submission form, are only
+used when the form is sent. Those can also post `used`. The gap between the two shows which
+services draw attention but not work.
+
+## Totals are user-days
+
+A person who opens a service on three days counts three times in a 90-day total. Distinct people
+over a range would need the server to remember them across days, which is exactly what the daily
+key prevents.
+
+#icicle-insights# #Explanation# #Administrator# #Developer#

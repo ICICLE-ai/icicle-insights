@@ -27,6 +27,15 @@ names. They build the cross-registry links.
 | `metric_watermarks` | `resource_id`, `type`, `counted_through`, timestamps | Unique on `resource_id` and `type`. The last day added to a lifetime total |
 | `metric_daily_totals` | `resource_id`, `type`, `day`, `reading`, timestamps | Unique on `resource_id`, `type` and `day`. Each day's closing lifetime total |
 
+## Visits
+
+| Table | Columns | Rules |
+|---|---|---|
+| `portal_services` | `portal_id`, `name`, `resource_id`, `is_public`, timestamps | Unique on `portal_id`: TapisUI's service id, lowercase words joined by hyphens. Deleting the resource only unlinks it |
+| `service_visit_daily` | `service_id`, `day`, `event`, `audience`, `count` | Unique on `service_id`, `day`, `event` and `audience`. `event` is `opened` or `used`. `audience` is `signed_in` or `anonymous`. A service with rows cannot be deleted |
+
+No table records who visited. The once-a-day check lives in Valkey and expires after two days.
+
 ## Access and credentials
 
 | Table | Columns | Rules |

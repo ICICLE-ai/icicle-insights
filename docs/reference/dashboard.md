@@ -15,8 +15,8 @@ Present on every public screen.
 | Moon or sun button | Switches between light and dark themes |
 | **Admin**, or your username | Opens the admin console. Shows your username once you are signed in |
 
-The navigation under the header links **Overview**, **Models**, **Resources**, **Releases** and
-**Provenance**.
+The navigation under the header links **Overview**, **Models**, **Resources**, **Releases**,
+**Usage** and **Provenance**.
 
 ## URL parameters
 
@@ -89,6 +89,18 @@ record says *A model on Hugging Face.*
 | **Recent releases** | Releases inside the range, newest first. Filter by resource or version |
 
 Release dates are recorded to the month.
+
+## Usage (`/usage`)
+
+| Part | Contents |
+|---|---|
+| **Opened** or **Used** | Services opened in the portal, or really used, such as a submitted job |
+| **Signed in** or **Signed out** | Verified Tapis users, or signed-out visits to public pages. Signed out is not verified and is never added to signed in |
+| **Total · Daily · Weekly · Monthly** | A running total over the range, or counts per day, ISO week or month. Default **Total** |
+| Chart | The six largest services get a line each. The rest share **Everything else** |
+| Table | Every listed service, with its four totals over the range. Signed-out columns show — for private services |
+
+Each visitor counts once per service a day, so totals are user-days, not distinct people.
 
 ## Provenance (`/provenance`)
 

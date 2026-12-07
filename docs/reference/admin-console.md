@@ -9,7 +9,7 @@ lists what it shows and what each control changes.
 |---|---|
 | Sign-in screen | Shown until a token proves its holder is an administrator. A **Tapis token** box, **Sign in**, and **Clear token** once a token is held |
 | Refusal messages | *This token did not verify…* for an expired or foreign token. *…is signed in but is not an administrator of this deployment* for a valid non-admin |
-| Sidebar | **Operations**, **Accounts**, **Resources**, **Releases**, **Metrics**, **Vaults**, **Service tokens**, **Administrators** |
+| Sidebar | **Operations**, **Accounts**, **Resources**, **Releases**, **Metrics**, **Vaults**, **Service tokens**, **Portal services**, **Administrators** |
 | Sidebar footer | Your username, **Token expires in …**, **Sign out** |
 | **← Public dashboard** | Returns to the public screens |
 
@@ -97,6 +97,17 @@ under the field, for example *1 to 7 days on github*.
 | **Rotate signing key** | New tokens use a new key. Existing tokens keep working until they expire |
 
 Issuing a token for a service revokes its previous one.
+
+## Portal services
+
+*The TapisUI services whose visits are counted.* Columns: **Name**, **Portal id**, **Resource**,
+**Signed-out visits** (*Counted* or *Refused*), **Counted since**.
+
+| Control | Fields or effect |
+|---|---|
+| **Add service** | **Portal id** (as in the portal's `registerService` call), **Name**, **Resource** (optional), **Public page**. Visits count from today |
+| **Edit** | **Name**, **Resource**, **Public page**. The portal id cannot change |
+| **Remove** | Only for a service with no visits. The portal's visits to it are refused from then on |
 
 ## Administrators
 

@@ -33,7 +33,10 @@ func configure(_ app: Application) async throws {
   // headers is unreadable to the browser that caused it, which is exactly when reading it
   // matters, and a 500 is the response whose ID someone most wants to quote. `.beginning` puts
   // them in front of Vapor's defaults.
-  let corsOrigins = corsOriginsFromEnvironment()
+  // The visits beacon is posted from the portal's own pages, so its origins must also pass CORS.
+  // One list for both, so the two can never disagree about whether the portal may post.
+  app.visitOrigins = originsFromEnvironment("VISIT_ORIGINS")
+  let corsOrigins = Array(Set(originsFromEnvironment("CORS_ORIGINS") + app.visitOrigins)).sorted()
   if let cors = corsMiddleware(origins: corsOrigins) {
     app.middleware.use(cors, at: .beginning)
   }
@@ -153,6 +156,7 @@ func configure(_ app: Application) async throws {
   app.migrations.add(MetricDailyTotals())
   app.migrations.add(PatraCardDetails())
   app.migrations.add(ScheduleGHCRResources())
+  app.migrations.add(ServiceVisits())
 
   // Development-only seed data so the dashboard has something to render. Only ever
   // registered in `.development`, so it targets `dev` and never the `test` database.
@@ -428,9 +432,9 @@ func configure(_ app: Application) async throws {
   )
 }
 
-/// Reads the browser origins permitted to call this API from `CORS_ORIGINS`.
-private func corsOriginsFromEnvironment() -> [String] {
-  guard let raw = Environment.get("CORS_ORIGINS") else { return [] }
+/// Reads a comma-separated list of browser origins, such as `CORS_ORIGINS`, from the environment.
+private func originsFromEnvironment(_ name: String) -> [String] {
+  guard let raw = Environment.get(name) else { return [] }
 
   return
     raw.split(separator: ",")
@@ -449,7 +453,7 @@ private func corsMiddleware(origins: [String]) -> CORSMiddleware? {
   return CORSMiddleware(
     configuration: .init(
       allowedOrigin: .any(origins),
-      allowedMethods: [.GET, .POST, .PATCH, .DELETE, .OPTIONS],
+      allowedMethods: [.GET, .POST, .PUT, .PATCH, .DELETE, .OPTIONS],
       // `.authorization` is not optional here: without it a browser refuses to send the Tapis
       // token, and every cross-origin call from the dashboard arrives anonymous.
       allowedHeaders: [

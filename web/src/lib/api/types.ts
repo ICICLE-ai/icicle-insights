@@ -23,3 +23,7 @@ export type WatermarkInsight = Schemas['WatermarkInsight'];
 
 export type Platform = Schemas['Platform'];
 export type ResourceType = Schemas['ResourceType'];
+export type VisitSeries = Schemas['VisitSeries'];
+export type VisitServiceSeries = Schemas['VisitServiceSeries'];
+export type VisitCounts = Schemas['VisitCounts'];
+export type PortalService = Schemas['PortalServicePublic'];
