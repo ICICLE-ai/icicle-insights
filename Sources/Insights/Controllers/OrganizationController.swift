@@ -88,7 +88,7 @@ struct OrganizationController: RouteCollection {
   /// Signed-in opens and uses per organization, each with the services behind them.
   ///
   /// Anonymous visits have no organization and are left out. So are sign-ins through Google,
-  /// GitHub or ORCID: they name no organization, and those sign-in options are going away.
+  /// GitHub or ORCID, as everywhere visits are read.
   func breakdown(req: Request) async throws -> VisitOrganizationBreakdown {
     let query = try req.query.decode(BreakdownQuery.self)
     let scope = try InsightsController.scope(
@@ -179,7 +179,7 @@ struct OrganizationController: RouteCollection {
   ) -> VisitOrganizationCount {
     let (name, kind): (String, String) =
       switch key {
-      case VisitOrganization.tacc: ("TACC account", "tacc")
+      case VisitOrganization.tacc: ("Texas Advanced Computing Center", "tacc")
       case VisitOrganization.unknown: ("Unknown", "unclassified")
       default: (organization?.name ?? key, organization?.type.rawValue ?? "unclassified")
       }

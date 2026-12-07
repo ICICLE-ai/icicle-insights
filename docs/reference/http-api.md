@@ -24,7 +24,7 @@ service* also accepts the service token issued for that resource.
 |---|---|---|---|
 | GET | `/api/insights/summary` | Public | `from`, `to`, `platform`, `resourceID` |
 | GET | `/api/insights/series` | Public | The above, plus `type` (required), `bucket` (`day` or `week`), `groupBy` (`none` or `platform`) |
-| GET | `/api/insights/visits` | Public | `from`, `to`, `service` (a portal id). Daily visits per portal service, zero-filled from the day it was listed |
+| GET | `/api/insights/visits` | Public | `from`, `to`, `service` (a portal id). Daily visits per portal service, zero-filled from the day it was listed. Google, GitHub and ORCID sign-ins are left out |
 | GET | `/api/insights/visits/organizations` | Public | `from`, `to`, `service`. Signed-in visits per organization, with the services behind each, and totals per type. Google, GitHub and ORCID sign-ins are left out. Organizations under 5 opens or uses are merged into one row, except for admins |
 | GET | `/api/insights/resources` | Public | The above range filters, plus `sort` (metric id, default `stars`), `order` (`desc` or `asc`), `limit` (1–500, default 50), `offset`, `kind` |
 

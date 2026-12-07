@@ -157,7 +157,7 @@
 		{/if}
 		<p class="text-xs text-muted-foreground">
 			Counted in user-days from the email domain of each account; nothing else about a visitor is
-			kept. TACC accounts name no organization.
+			kept. Accounts TACC issues, which have no institutional email, count under TACC.
 			{#if data.data?.grouped}
 				Organizations with fewer than {data.data.minimumPublicCount} opens or uses in the range are merged
 				into Other organizations, so no one can be singled out.

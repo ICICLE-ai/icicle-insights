@@ -14,7 +14,7 @@ export const ORGANIZATION_TYPES: Record<OrganizationType, string> = {
 const KIND_LABELS: Record<string, string> = {
 	...ORGANIZATION_TYPES,
 	unclassified: 'Not classified yet',
-	tacc: 'TACC account',
+	tacc: 'TACC',
 	grouped: 'Several, merged'
 };
 

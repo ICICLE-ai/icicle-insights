@@ -53,11 +53,11 @@ People who sign in through their institution get usernames like `ada@osu.edu`. I
 only `osu.edu`. The domain is part of a token Insights has already verified, so the institution
 vouched for it and a visitor cannot claim another one.
 
-Subdomains are dropped, so a department counts as its university. TACC accounts have no `@`, so
-their organization is unknown.
+Subdomains are dropped, so a department counts as its university. Accounts TACC issues have no
+`@`, so they count under the Texas Advanced Computing Center, whoever holds them.
 
-Sign-ins through Google, GitHub or ORCID name no institution either. They still count toward each
-service, but are left out of the organization view entirely.
+Sign-ins through Google, GitHub or ORCID name no institution either, and those options are going
+away. Their visits are stored but left out of every figure, per service and per organization.
 
 Visits store the domain, not a name. Administrators name domains separately, and a name applies
 to past visits too. Classifying can lag behind counting without losing anything.

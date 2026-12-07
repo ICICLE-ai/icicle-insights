@@ -53,13 +53,14 @@ final class Organization: Model, @unchecked Sendable {
 /// Turns a verified Tapis username into the organization key a visit is counted under.
 ///
 /// Users who sign in through their institution have usernames like `ada@osu.edu`, and the
-/// domain is vouched for by that institution's sign-in. TACC accounts have no `@`, so their
-/// organization is unknown. Only the key is kept; the name before the `@` is dropped here.
+/// domain is vouched for by that institution's sign-in. Accounts TACC issues have no `@`, so
+/// they count under TACC itself. Only the key is kept; the name before the `@` is dropped here.
 enum VisitOrganization {
-  /// A TACC account, which names no organization.
+  /// An account TACC issued, shown as the Texas Advanced Computing Center.
   static let tacc = "tacc"
   /// A sign-in provider anyone can use, such as Google, GitHub or ORCID. It names no
-  /// organization, so these visits are left out of the organization breakdown entirely.
+  /// organization. These visits are still stored but left out of every read, so the figures
+  /// come back if the decision changes.
   static let provider = "provider"
   /// A username whose domain is not a well-formed domain name.
   static let unknown = "unknown"

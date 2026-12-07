@@ -128,7 +128,25 @@ struct OrganizationControllerTests {
       let adminView = try await breakdown(headers: app.adminAuth, on: app)
       #expect(!adminView.grouped)
       #expect(adminView.organizations.map(\.key) == ["osu.edu", "tacc", "smallco.com"])
+      #expect(adminView.organizations[1].name == "Texas Advanced Computing Center")
       #expect(adminView.organizations.first?.services.first?.portalID == "smart-labeler")
+    }
+  }
+
+  @Test
+  func `Provider sign-ins are left out of the service totals too`() async throws {
+    try await withVisitsApp { app in
+      let labeler = try await listService("smart-labeler", on: app)
+      try await seed(labeler, organization: "osu.edu", opened: 4, on: app)
+      try await seed(labeler, organization: "provider", opened: 7, on: app)
+
+      try await app.testing().test(
+        .GET, "api/insights/visits",
+        afterResponse: { res async throws in
+          let series = try res.content.decode(VisitSeries.self)
+          #expect(series.services.first?.totals.openedSignedIn == 4)
+        },
+      )
     }
   }
 

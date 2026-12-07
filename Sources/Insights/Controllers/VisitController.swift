@@ -258,6 +258,9 @@ struct VisitController: RouteCollection {
 
   @Sendable
   /// Daily visits for every listed service, or one, zero-filled from when each was listed.
+  ///
+  /// Sign-ins through Google, GitHub or ORCID are left out. Those options are going away, and
+  /// counting them here but not by organization would make the two views disagree.
   func series(req: Request) async throws -> VisitSeries {
     let query = try req.query.decode(SeriesQuery.self)
     let scope = try InsightsController.scope(
@@ -277,6 +280,7 @@ struct VisitController: RouteCollection {
       SELECT service_id AS "serviceID", to_char(day, 'YYYY-MM-DD') AS t, event, audience, count
       FROM service_visit_daily
       WHERE day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date
+        AND organization <> \(bind: VisitOrganization.provider)
       """
     ).all(decoding: Row.self)
 
