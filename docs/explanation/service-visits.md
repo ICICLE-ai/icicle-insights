@@ -11,6 +11,9 @@ visitor downloads. A service token placed there would be readable by anyone, so 
 Visits use what the browser already carries instead: the visitor's own Tapis token. Insights
 checks its signature, expiry and tenant, exactly as it does for administrators.
 
+TapisUI keeps that token in the `X-Tapis-Token` cookie, set for the whole tenant domain. So the
+portal and every app served under `icicleai.tapis.io`, Insights included, can send it.
+
 ## What a forged visit can do
 
 Anyone can send a request with `curl`. What decides the outcome is the token.
@@ -24,7 +27,7 @@ many would take many real accounts.
 
 ## Origin is a filter, not the guard
 
-Every visit must come from a listed site, the portal or the dashboard itself. That stops another
+Every visit must come from a listed site: the portal, a listed app or the dashboard itself. That stops another
 website from posting through its own visitors' browsers. A script can set any `Origin`, which is
 why the token, not the origin, decides what counts.
 

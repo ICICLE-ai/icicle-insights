@@ -30,6 +30,7 @@ do. Each is written for a reader, an administrator or a developer.
 | [Manage administrators](how-to/manage-administrators.md) | Administrator |
 | [Issue a service token](how-to/issue-a-service-token.md) | Administrator, Developer |
 | [Count portal service visits](how-to/count-portal-service-visits.md) | Administrator, Developer |
+| [Report visits from your app](how-to/report-visits-from-your-app.md) | Developer |
 | [Rotate the signing key](how-to/rotate-the-signing-key.md) | Administrator |
 | [Diagnose a collection failure](how-to/diagnose-a-collection-failure.md) | Administrator |
 

@@ -24,6 +24,11 @@
 	import { platformURL } from '#lib/links.ts';
 	import { query } from '#lib/query.svelte.ts';
 	import { bucketFor, rangeLabel, scope, withScope } from '#lib/scope.svelte.ts';
+	import { reportVisit } from '#lib/visits.ts';
+	import { onMount } from 'svelte';
+
+	// Looking up one resource is what counts as using Insights, beyond opening the overview.
+	onMount(() => reportVisit('used'));
 
 	/**
 	 * One resource: its numbers, a small chart per metric, its releases, and the other registries
