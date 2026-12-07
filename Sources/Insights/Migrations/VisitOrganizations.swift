@@ -27,7 +27,7 @@ struct VisitOrganizations: AsyncMigration {
 
     guard let sql = database as? any SQLDatabase else { return }
     let types = OrganizationType.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
-    let fixed = [VisitOrganization.tacc, VisitOrganization.personal, VisitOrganization.unknown]
+    let fixed = [VisitOrganization.tacc, VisitOrganization.provider, VisitOrganization.unknown]
       .map { "'\($0)'" }.joined(separator: ", ")
     // Same shape `VisitOrganization.isDomain` accepts, so nothing else can be stored as text.
     let domain = "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"

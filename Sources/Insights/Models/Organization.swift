@@ -58,18 +58,27 @@ final class Organization: Model, @unchecked Sendable {
 enum VisitOrganization {
   /// A TACC account, which names no organization.
   static let tacc = "tacc"
-  /// A personal email provider, such as Gmail, which names no organization either.
-  static let personal = "personal"
+  /// A sign-in provider anyone can use, such as Google, GitHub or ORCID. It names no
+  /// organization, so these visits are left out of the organization breakdown entirely.
+  static let provider = "provider"
   /// A username whose domain is not a well-formed domain name.
   static let unknown = "unknown"
   /// Organizations too small to show publicly, merged in the breakdown. Never stored.
   static let other = "other"
 
   /// Providers anyone can sign up with. A visit from one says nothing about an institution.
-  static let personalDomains: Set<String> = [
-    "aol.com", "gmail.com", "googlemail.com", "hotmail.com", "icloud.com", "live.com", "me.com",
-    "msn.com", "outlook.com", "proton.me", "protonmail.com", "yahoo.com",
+  ///
+  /// Google, GitHub and ORCID are the tenant's own sign-in options, slated for removal. Common
+  /// mail providers are here too, because an address there is no institution either.
+  static let providerDomains: Set<String> = [
+    "aol.com", "github.com", "gmail.com", "google.com", "googlemail.com", "hotmail.com",
+    "icloud.com", "live.com", "me.com", "msn.com", "orcid.org", "outlook.com", "proton.me",
+    "protonmail.com", "yahoo.com",
   ]
+
+  /// The same providers when a username names them without a top-level domain, as in
+  /// `ada@github`. Which form Tapis uses for each is not confirmed, so both are covered.
+  static let providerNames: Set<String> = ["github", "gmail", "google", "orcid"]
 
   /// Second-level labels under which a country's institutions register, as in `ox.ac.uk`.
   ///
@@ -83,6 +92,7 @@ enum VisitOrganization {
   static func key(forUsername username: String) -> String {
     guard let at = username.lastIndex(of: "@") else { return tacc }
     let domain = username[username.index(after: at)...].lowercased()
+    if providerNames.contains(domain) { return provider }
     guard isDomain(domain) else { return unknown }
 
     let labels = domain.split(separator: ".")
@@ -90,7 +100,7 @@ enum VisitOrganization {
       labels.count > 2 && labels[labels.count - 1].count == 2
         && secondLevels.contains(String(labels[labels.count - 2])) ? 3 : 2
     let registrable = labels.suffix(keep).joined(separator: ".")
-    return personalDomains.contains(registrable) ? personal : registrable
+    return providerDomains.contains(registrable) ? provider : registrable
   }
 
   /// True for a lowercase domain of at least two labels of letters, digits and hyphens.

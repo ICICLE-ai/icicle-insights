@@ -15,7 +15,6 @@ const KIND_LABELS: Record<string, string> = {
 	...ORGANIZATION_TYPES,
 	unclassified: 'Not classified yet',
 	tacc: 'TACC account',
-	personal: 'Personal email',
 	grouped: 'Several, merged'
 };
 

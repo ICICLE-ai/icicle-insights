@@ -87,7 +87,8 @@ struct OrganizationController: RouteCollection {
   @Sendable
   /// Signed-in opens and uses per organization, each with the services behind them.
   ///
-  /// Anonymous visits have no organization and are left out.
+  /// Anonymous visits have no organization and are left out. So are sign-ins through Google,
+  /// GitHub or ORCID: they name no organization, and those sign-in options are going away.
   func breakdown(req: Request) async throws -> VisitOrganizationBreakdown {
     let query = try req.query.decode(BreakdownQuery.self)
     let scope = try InsightsController.scope(
@@ -104,6 +105,7 @@ struct OrganizationController: RouteCollection {
         sum(d.count)::bigint AS count
       FROM service_visit_daily d JOIN portal_services s ON s.id = d.service_id
       WHERE d.audience = \(bind: VisitAudience.signedIn.rawValue)
+        AND d.organization <> \(bind: VisitOrganization.provider)
         AND d.day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date
         \(filter)
       GROUP BY d.organization, s.portal_id, s.name, d.event
@@ -178,7 +180,6 @@ struct OrganizationController: RouteCollection {
     let (name, kind): (String, String) =
       switch key {
       case VisitOrganization.tacc: ("TACC account", "tacc")
-      case VisitOrganization.personal: ("Personal email", "personal")
       case VisitOrganization.unknown: ("Unknown", "unclassified")
       default: (organization?.name ?? key, organization?.type.rawValue ?? "unclassified")
       }
@@ -305,16 +306,16 @@ struct OrganizationController: RouteCollection {
 
   /// Checks a name and reduces the domain to the form visits are counted under.
   ///
-  /// `cse.osu.edu` becomes `osu.edu`, because that is all a visit from it records. A personal
-  /// provider such as `gmail.com` is refused: it names no organization.
+  /// `cse.osu.edu` becomes `osu.edu`, because that is all a visit from it records. A sign-in
+  /// provider such as `github.com` is refused: it names no organization.
   static func validate(_ input: Organization.Write) throws -> Organization.Write {
     let domain = input.domain.trimmingCharacters(in: .whitespaces).lowercased()
     let key = VisitOrganization.key(forUsername: "_@\(domain)")
     guard VisitOrganization.isDomain(key) else {
       throw Abort(
         .badRequest,
-        reason: key == VisitOrganization.personal
-          ? "'\(domain)' is a personal email provider, not an organization."
+        reason: key == VisitOrganization.provider
+          ? "'\(domain)' is a sign-in provider, not an organization."
           : "'domain' must be a domain name, such as osu.edu.")
     }
     return Organization.Write(domain: key, name: try requireName(input.name), type: input.type)

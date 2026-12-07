@@ -46,6 +46,6 @@ whenever the research changes.
 The domain leaves **Waiting to be named**. On **Usage**, under **Organizations**, its row shows the
 name and type.
 
-Personal providers such as `gmail.com` are refused. They name no organization.
+Sign-in providers such as `gmail.com` or `github.com` are refused. They name no organization.
 
 #icicle-insights# #How-To# #Administrator#

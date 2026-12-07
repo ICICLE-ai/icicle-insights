@@ -63,11 +63,11 @@ struct VisitOrganizationBreakdown: Content {
 
 /// One organization's signed-in visits within a ``VisitOrganizationBreakdown``.
 struct VisitOrganizationCount: Content {
-  /// The domain, or `tacc`, `personal`, `unknown`, or `other` for the merged row.
+  /// The domain, or `tacc`, `unknown`, or `other` for the merged row.
   var key: String
   /// The administrator's name for it, else the domain itself.
   var name: String
-  /// An ``OrganizationType``, or `unclassified`, `tacc`, `personal`, or `grouped`.
+  /// An ``OrganizationType``, or `unclassified`, `tacc`, or `grouped`.
   var kind: String
   /// Signed-in user-days that opened a service.
   var opened: Int

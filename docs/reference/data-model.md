@@ -40,7 +40,7 @@ names. They build the cross-registry links.
 | Value | When |
 |---|---|
 | A domain, such as `osu.edu` | The username has an `@`. Subdomains are dropped, so `cse.osu.edu` is `osu.edu` |
-| `personal` | The domain is a personal provider, such as `gmail.com` |
+| `provider` | The domain is a sign-in provider, such as Google, GitHub or ORCID. Left out of the organization breakdown |
 | `tacc` | The username has no `@`: a TACC account |
 | `unknown` | The domain is malformed, or the row predates organizations |
 | Empty | Every anonymous visit |

@@ -25,7 +25,7 @@ service* also accepts the service token issued for that resource.
 | GET | `/api/insights/summary` | Public | `from`, `to`, `platform`, `resourceID` |
 | GET | `/api/insights/series` | Public | The above, plus `type` (required), `bucket` (`day` or `week`), `groupBy` (`none` or `platform`) |
 | GET | `/api/insights/visits` | Public | `from`, `to`, `service` (a portal id). Daily visits per portal service, zero-filled from the day it was listed |
-| GET | `/api/insights/visits/organizations` | Public | `from`, `to`, `service`. Signed-in visits per organization, with the services behind each, and totals per type. Organizations under 5 opens or uses are merged into one row, except for admins |
+| GET | `/api/insights/visits/organizations` | Public | `from`, `to`, `service`. Signed-in visits per organization, with the services behind each, and totals per type. Google, GitHub and ORCID sign-ins are left out. Organizations under 5 opens or uses are merged into one row, except for admins |
 | GET | `/api/insights/resources` | Public | The above range filters, plus `sort` (metric id, default `stars`), `order` (`desc` or `asc`), `limit` (1–500, default 50), `offset`, `kind` |
 
 `to` defaults to today, and a later day counts as today. `from` defaults to 90 days before `to`. A
@@ -111,7 +111,7 @@ Probes are not rate limited.
 | DELETE | `/api/portal-services/{id}` | Admin | `409` when the service has visits |
 | GET | `/api/organizations` | Admin | Every named organization |
 | GET | `/api/organizations/unclassified` | Admin | Domains with visits but no name, most visited first |
-| POST | `/api/organizations` | Admin | `domain`, `name`, `type`. The domain is reduced to the form visits record. `400` for a personal provider, `409` when already named |
+| POST | `/api/organizations` | Admin | `domain`, `name`, `type`. The domain is reduced to the form visits record. `400` for a sign-in provider such as `github.com`, `409` when already named |
 | POST | `/api/organizations/import` | Admin | An array of the above, up to 2,000. Adds each domain or replaces its name and type. All or none |
 | PUT | `/api/organizations/{id}` | Admin | `name`, `type`. The domain never changes |
 | DELETE | `/api/organizations/{id}` | Admin | Unnames the domain. Its visits are kept |

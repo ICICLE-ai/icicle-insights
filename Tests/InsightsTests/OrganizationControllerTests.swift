@@ -73,8 +73,11 @@ struct OrganizationControllerTests {
     ("ada@cse.OSU.edu", "osu.edu"),
     ("alan@cs.ox.ac.uk", "ox.ac.uk"),
     ("grace@ornl.gov", "ornl.gov"),
-    ("someone@gmail.com", "personal"),
-    ("someone@mail.googlemail.com", "personal"),
+    ("someone@gmail.com", "provider"),
+    ("someone@mail.googlemail.com", "provider"),
+    ("someone@github.com", "provider"),
+    ("someone@github", "provider"),
+    ("0000-0002-1825-0097@orcid.org", "provider"),
     ("x@localhost", "unknown"),
     ("x@osu.edu'; DROP TABLE organizations; --", "unknown"),
     ("x@-bad.edu", "unknown"),
@@ -109,6 +112,8 @@ struct OrganizationControllerTests {
       try await seed(labeler, organization: "osu.edu", opened: 6, on: app)
       try await seed(labeler, organization: "smallco.com", opened: 1, on: app)
       try await seed(labeler, organization: "tacc", opened: 2, on: app)
+      // Google, GitHub and ORCID sign-ins are left out of every view, however many there are.
+      try await seed(labeler, organization: "provider", opened: 9, on: app)
       try await Organization(domain: "osu.edu", name: "Ohio State", type: .academia)
         .create(on: app.db)
 
@@ -130,7 +135,7 @@ struct OrganizationControllerTests {
   // MARK: - Organization list
 
   @Test
-  func `Imports normalize domains, replace by domain and refuse personal providers`() async throws {
+  func `Imports normalize domains, replace by domain and refuse sign-in providers`() async throws {
     try await withVisitsApp { app in
       let first: [Organization.Write] = [
         .init(domain: "cse.osu.edu", name: "OSU", type: .academia),
@@ -156,10 +161,10 @@ struct OrganizationControllerTests {
         beforeRequest: { req in try req.content.encode(renamed) },
         afterResponse: { res async throws in #expect(res.status == .ok) },
       )
-      let personal: [Organization.Write] = [.init(domain: "gmail.com", name: "G", type: .other)]
+      let provider: [Organization.Write] = [.init(domain: "github.com", name: "G", type: .other)]
       try await app.testing().test(
         .POST, "api/organizations/import", headers: app.adminAuth,
-        beforeRequest: { req in try req.content.encode(personal) },
+        beforeRequest: { req in try req.content.encode(provider) },
         afterResponse: { res async throws in #expect(res.status == .badRequest) },
       )
 
