@@ -47,6 +47,9 @@ visitor is signed out.
 
 Send the same request with `"event": "used"`, for example after a job is submitted.
 
+An app served under `icicleai.tapis.io` can report its own visits instead, without a portal
+change. See [Report visits from your app](report-visits-from-your-app.md).
+
 ## Check it worked
 
 Each request answers `204`. The service appears on **Usage** with today's count.
