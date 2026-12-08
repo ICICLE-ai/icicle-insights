@@ -22,6 +22,14 @@ The dashboard's own origin is always accepted. See [Configuration](../reference/
 3. Type a **Name**. Pick the catalog **Resource** if there is one.
 4. Tick **Public page** only if signed-out visitors can open it, such as `insights`.
 
+To list many at once, click **Import list** and paste one line per service:
+
+```text
+insights,public,Insights
+training-catalog,public,Training Catalog
+smart-labeler,private,Smart Labeler
+```
+
 Visits to a service that is not listed are refused.
 
 ## 3. Post an `opened` visit when a service mounts

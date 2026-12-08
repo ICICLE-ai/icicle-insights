@@ -1,10 +1,11 @@
 <script lang="ts">
 	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
-	import { Plus } from '@lucide/svelte';
+	import { Plus, Upload } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import ConfirmAction from '#lib/components/admin/confirm-action.svelte';
 	import Field from '#lib/components/admin/field.svelte';
 	import FormSheet from '#lib/components/admin/form-sheet.svelte';
@@ -14,6 +15,7 @@
 	import { adminApi } from '#lib/admin/api.ts';
 	import type { PortalService } from '#lib/api/types.ts';
 	import { formatDate } from '#lib/format.ts';
+	import { PORTAL_ID, parsePortalServiceList } from '#lib/portal-services.ts';
 	import { query } from '#lib/query.svelte.ts';
 
 	/**
@@ -28,7 +30,9 @@
 		return { services, resources };
 	});
 
-	const PORTAL_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+	let importOpen = $state(false);
+	let list = $state('');
+	const parsed = $derived(parsePortalServiceList(list));
 
 	let sheetOpen = $state(false);
 	let editing = $state<PortalService | null>(null);
@@ -62,7 +66,12 @@
 				The TapisUI services whose visits are counted. Visits to anything else are refused.
 			</p>
 		</div>
-		<Button onclick={() => open(null)}><Plus /> Add service</Button>
+		<div class="flex gap-2">
+			<Button variant="outline" onclick={() => ((list = ''), (importOpen = true))}>
+				<Upload /> Import list
+			</Button>
+			<Button onclick={() => open(null)}><Plus /> Add service</Button>
+		</div>
 	</div>
 
 	{#if data.error && !data.data}
@@ -183,6 +192,44 @@
 			</span>
 		</span>
 	</label>
+</FormSheet>
+
+<FormSheet
+	bind:open={importOpen}
+	title="Import services"
+	description="Adds each portal id, or renames one already listed. Resource links are kept."
+	submitLabel={parsed.services.length ? `Import ${parsed.services.length}` : 'Import'}
+	validate={() =>
+		parsed.problems.length
+			? `Line ${parsed.problems[0].line}: ${parsed.problems[0].reason}.`
+			: parsed.services.length
+				? null
+				: 'Paste at least one line.'}
+	onsubmit={async () => {
+		const { imported } = await adminApi.importPortalServices(parsed.services);
+		toast.success(`Imported ${imported} services`);
+		data.refresh();
+	}}
+>
+	<Field
+		id="service-list"
+		label="List"
+		hint="One per line: portal id, public or private, name. Public means signed-out visitors can open it."
+	>
+		<Textarea
+			id="service-list"
+			bind:value={list}
+			rows={10}
+			spellcheck={false}
+			class="font-mono text-xs"
+			placeholder={'insights,public,Insights\nsmart-labeler,private,Smart Labeler'}
+		/>
+	</Field>
+	{#if parsed.problems.length > 1}
+		<p class="text-xs text-muted-foreground">
+			{parsed.problems.length} lines need fixing before importing.
+		</p>
+	{/if}
 </FormSheet>
 
 <ConfirmAction

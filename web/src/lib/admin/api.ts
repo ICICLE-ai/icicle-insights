@@ -67,6 +67,8 @@ export const adminApi = {
 	updatePortalService: (id: string, body: PortalServiceWrite) =>
 		api<PortalService>(`/portal-services/${id}`, { method: 'PUT', body }),
 	deletePortalService: (id: string) => api<void>(`/portal-services/${id}`, { method: 'DELETE' }),
+	importPortalServices: (body: PortalServiceWrite[]) =>
+		api<{ imported: number }>('/portal-services/import', { method: 'POST', body }),
 
 	organizations: () => api<Organization[]>('/organizations'),
 	unclassifiedDomains: () => api<UnclassifiedDomain[]>('/organizations/unclassified'),

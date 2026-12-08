@@ -69,6 +69,16 @@ struct VisitController: RouteCollection {
         statusCode: 201,
         auth: .bearer()
       )
+    services.grouped(Require.admin).on(
+      .POST, "import", body: .collect(maxSize: "256kb"), use: importMany
+    )
+    .openAPI(
+      tags: "Visits",
+      summary: "Add or rename many portal services by portal id",
+      body: .type([PortalService.Write].self),
+      response: .type(PortalServiceImport.self),
+      auth: .bearer()
+    )
     services.grouped(Require.admin).put(":serviceID", use: update)
       .openAPI(
         tags: "Visits",
@@ -366,6 +376,55 @@ struct VisitController: RouteCollection {
       try await service.create(on: req.db)
     }
     return try await service.toPublic().encodeResponse(status: .created, for: req)
+  }
+
+  /// Most services one import may carry. The portal registers a few dozen.
+  static let maximumImport = 500
+
+  @Sendable
+  /// Adds or updates services by portal id, all or none.
+  ///
+  /// For listing the portal's services in one go, from its `registerService` calls. A listed
+  /// service keeps its resource link, which the list does not carry; its name and visibility are
+  /// replaced. New services are counted from today, like one added by hand.
+  func importMany(req: Request) async throws -> PortalServiceImport {
+    let inputs = try req.content.decode([PortalService.Write].self)
+    guard inputs.count <= Self.maximumImport else {
+      throw Abort(.badRequest, reason: "Import at most \(Self.maximumImport) services at a time.")
+    }
+    // Later entries win, so a list naming an id twice behaves like two imports in order.
+    var byID: [String: (name: String, isPublic: Bool)] = [:]
+    for (index, input) in inputs.enumerated() {
+      do {
+        let portalID = try Self.requirePortalID(input.portalID)
+        let name = try requireNonBlank(input.name, "name")
+        guard name.count <= 200 else {
+          throw Abort(.badRequest, reason: "'name' must be at most 200 characters.")
+        }
+        byID[portalID] = (name, input.isPublic ?? false)
+      } catch let error as Abort {
+        throw Abort(.badRequest, reason: "Entry \(index + 1): \(error.reason)")
+      }
+    }
+
+    let entries = byID.map { (portalID: $0.key, name: $0.value.name, isPublic: $0.value.isPublic) }
+    try await req.db.transaction { db in
+      guard let sql = db as? any SQLDatabase else {
+        throw Abort(.internalServerError, reason: "Visits need an SQL database.")
+      }
+      for entry in entries {
+        try await sql.raw(
+          """
+          INSERT INTO portal_services (id, portal_id, name, is_public, created_at, updated_at)
+          VALUES (\(bind: UUID()), \(bind: entry.portalID), \(bind: entry.name),
+            \(bind: entry.isPublic), now(), now())
+          ON CONFLICT (portal_id) DO UPDATE
+          SET name = excluded.name, is_public = excluded.is_public, updated_at = now()
+          """
+        ).run()
+      }
+    }
+    return PortalServiceImport(imported: entries.count)
   }
 
   @Sendable

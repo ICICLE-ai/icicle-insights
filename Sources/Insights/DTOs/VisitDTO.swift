@@ -41,6 +41,11 @@ extension PortalService {
   }
 }
 
+/// `POST /api/portal-services/import`: how many services were added or updated.
+struct PortalServiceImport: Content {
+  var imported: Int
+}
+
 /// `GET /api/insights/visits`: daily visits per service over a range.
 struct VisitSeries: Content {
   /// `YYYY-MM-DD`, the first day of the range.

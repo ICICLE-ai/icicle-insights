@@ -182,4 +182,58 @@ struct VisitControllerTests {
       )
     }
   }
+
+  @Test
+  func `An import adds and renames services by portal id, keeping resource links`() async throws {
+    try await withVisitsApp { app in
+      let account = try await makeAccount(on: app.db)
+      let resource = try await makeResource(on: app.db, accountID: try account.requireID())
+      let labeler = PortalService(
+        portalID: "smart-labeler", name: "Old name", resourceID: try resource.requireID(),
+        isPublic: false)
+      try await labeler.create(on: app.db)
+
+      let list: [PortalService.Write] = [
+        .init(portalID: "smart-labeler", name: "Smart Labeler", isPublic: false),
+        .init(portalID: "training-catalog", name: "Training Catalog", isPublic: true),
+      ]
+      try await app.testing().test(
+        .POST, "api/portal-services/import", headers: app.userAuth,
+        beforeRequest: { req in try req.content.encode(list) },
+        afterResponse: { res async throws in #expect(res.status == .forbidden) },
+      )
+      try await app.testing().test(
+        .POST, "api/portal-services/import", headers: app.adminAuth,
+        beforeRequest: { req in try req.content.encode(list) },
+        afterResponse: { res async throws in
+          #expect(try res.content.decode(PortalServiceImport.self).imported == 2)
+        },
+      )
+
+      let stored = try await PortalService.query(on: app.db).sort(\.$portalID).all()
+      #expect(stored.map(\.portalID) == ["smart-labeler", "training-catalog"])
+      #expect(stored.map(\.name) == ["Smart Labeler", "Training Catalog"])
+      #expect(stored.first?.$resource.id == (try resource.requireID()))
+      #expect(stored.last?.isPublic == true)
+    }
+  }
+
+  @Test
+  func `An import with a bad entry names it and changes nothing`() async throws {
+    try await withVisitsApp { app in
+      let list: [PortalService.Write] = [
+        .init(portalID: "feast", name: "FEAST", isPublic: false),
+        .init(portalID: "Smart Labeler", name: "Smart Labeler", isPublic: false),
+      ]
+      try await app.testing().test(
+        .POST, "api/portal-services/import", headers: app.adminAuth,
+        beforeRequest: { req in try req.content.encode(list) },
+        afterResponse: { res async throws in
+          #expect(res.status == .badRequest)
+          #expect(res.body.string.contains("Entry 2:"))
+        },
+      )
+      #expect(try await PortalService.query(on: app.db).count() == 0)
+    }
+  }
 }
