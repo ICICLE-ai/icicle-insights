@@ -192,8 +192,9 @@ struct VisitControllerTests {
         portalID: "smart-labeler", name: "Old name", resourceID: try resource.requireID(),
         isPublic: false)
       try await labeler.create(on: app.db)
+      let createdAt = try #require(labeler.createdAt)
 
-      let list: [PortalService.Write] = [
+      let list: [PortalService.ImportEntry] = [
         .init(portalID: "smart-labeler", name: "Smart Labeler", isPublic: false),
         .init(portalID: "training-catalog", name: "Training Catalog", isPublic: true),
       ]
@@ -214,26 +215,56 @@ struct VisitControllerTests {
       #expect(stored.map(\.portalID) == ["smart-labeler", "training-catalog"])
       #expect(stored.map(\.name) == ["Smart Labeler", "Training Catalog"])
       #expect(stored.first?.$resource.id == (try resource.requireID()))
+      #expect(stored.first?.createdAt == createdAt)
       #expect(stored.last?.isPublic == true)
     }
   }
 
-  @Test
-  func `An import with a bad entry names it and changes nothing`() async throws {
+  /// A name of 150 letters, each with a combining accent: 150 characters, 300 code points.
+  static let accentedName = String(repeating: "e\u{0301}", count: 150)
+
+  @Test(arguments: [
+    ("Smart Labeler", "Smart Labeler", "Entry 2: 'portalID' must be"),
+    ("feast", "FEAST again", "Entry 2: 'feast' is also entry 1."),
+    (
+      "smart-labeler", VisitControllerTests.accentedName,
+      "Entry 2: 'name' must be at most 200 characters."
+    ),
+  ])
+  func `An import with a bad entry names it and changes nothing`(
+    portalID: String, name: String, reason: String
+  ) async throws {
     try await withVisitsApp { app in
-      let list: [PortalService.Write] = [
+      let list: [PortalService.ImportEntry] = [
         .init(portalID: "feast", name: "FEAST", isPublic: false),
-        .init(portalID: "Smart Labeler", name: "Smart Labeler", isPublic: false),
+        .init(portalID: portalID, name: name, isPublic: false),
       ]
       try await app.testing().test(
         .POST, "api/portal-services/import", headers: app.adminAuth,
         beforeRequest: { req in try req.content.encode(list) },
         afterResponse: { res async throws in
           #expect(res.status == .badRequest)
-          #expect(res.body.string.contains("Entry 2:"))
+          #expect(res.body.string.contains(reason))
         },
       )
       #expect(try await PortalService.query(on: app.db).count() == 0)
+    }
+  }
+
+  @Test
+  func `Adding a service with a name over the limit is a 400, not a conflict`() async throws {
+    try await withVisitsApp { app in
+      try await app.testing().test(
+        .POST, "api/portal-services", headers: app.adminAuth,
+        beforeRequest: { req in
+          try req.content.encode(
+            PortalService.Write(portalID: "feast", name: Self.accentedName, isPublic: false))
+        },
+        afterResponse: { res async throws in
+          #expect(res.status == .badRequest)
+          #expect(res.body.string.contains("at most 200 characters"))
+        },
+      )
     }
   }
 }

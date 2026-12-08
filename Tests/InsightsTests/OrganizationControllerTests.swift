@@ -38,14 +38,16 @@ struct OrganizationControllerTests {
 
   /// Writes a day's signed-in opens for one organization directly, as many visitors would.
   private func seed(
-    _ service: PortalService, organization: String, opened: Int, on app: Application
+    _ service: PortalService, organization: String, opened: Int, daysAgo: Int = 0,
+    on app: Application
   ) async throws {
     let sql = try #require(app.db as? any SQLDatabase)
+    let day = UTCDay.string(from: Date().addingTimeInterval(Double(-daysAgo) * 86_400))
     try await sql.raw(
       """
       INSERT INTO service_visit_daily (id, service_id, day, event, audience, organization, count)
       VALUES (\(bind: UUID()), \(bind: try service.requireID()),
-        \(bind: UTCDay.string(from: Date()))::date, 'opened', 'signed_in',
+        \(bind: day)::date, 'opened', 'signed_in',
         \(bind: organization), \(bind: opened))
       """
     ).run()
@@ -123,13 +125,33 @@ struct OrganizationControllerTests {
       #expect(publicView.organizations.map(\.opened) == [6, 3])
       #expect(!publicView.organizations.contains { $0.key == "smallco.com" })
       let kinds = Dictionary(uniqueKeysWithValues: publicView.kinds.map { ($0.kind, $0.opened) })
-      #expect(kinds == ["academia": 8, "unclassified": 1])
+      // Taken after the merge: SmallCo's 1 and TACC's 2 are under "grouped", not their types.
+      #expect(kinds == ["academia": 6, "grouped": 3])
 
       let adminView = try await breakdown(headers: app.adminAuth, on: app)
       #expect(!adminView.grouped)
       #expect(adminView.organizations.map(\.key) == ["osu.edu", "tacc", "smallco.com"])
       #expect(adminView.organizations[1].name == "Texas Advanced Computing Center")
       #expect(adminView.organizations.first?.services.first?.portalID == "smart-labeler")
+    }
+  }
+
+  @Test
+  func `One person visiting on many days is never named in public`() async throws {
+    try await withVisitsApp { app in
+      let labeler = try await listService("smart-labeler", on: app)
+      // One person from TinyCo, five separate days: five in the range, but never five people.
+      for daysAgo in 0..<5 {
+        try await seed(labeler, organization: "tinyco.com", opened: 1, daysAgo: daysAgo, on: app)
+      }
+      try await seed(labeler, organization: "osu.edu", opened: 5, daysAgo: 1, on: app)
+
+      let publicView = try await breakdown(on: app)
+      #expect(publicView.organizations.map(\.key) == ["osu.edu", "other"])
+      #expect(publicView.organizations.map(\.opened) == [5, 5])
+
+      let adminView = try await breakdown(headers: app.adminAuth, on: app)
+      #expect(adminView.organizations.first { $0.key == "tinyco.com" }?.opened == 5)
     }
   }
 

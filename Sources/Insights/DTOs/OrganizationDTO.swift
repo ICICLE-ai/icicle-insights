@@ -53,7 +53,8 @@ struct VisitOrganizationBreakdown: Content {
   /// True when small organizations were merged into one row, as they are for everyone but
   /// administrators.
   var grouped: Bool
-  /// The fewest opens or uses an organization needs to get a row of its own when grouped.
+  /// When grouped, the fewest people from one organization on one day, for one service and event,
+  /// whose visits are counted under its own name.
   var minimumPublicCount: Int
   /// Most opened first; the merged row, if any, last.
   var organizations: [VisitOrganizationCount]
