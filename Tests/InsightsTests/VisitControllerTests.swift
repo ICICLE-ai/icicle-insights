@@ -270,4 +270,36 @@ struct VisitControllerTests {
       )
     }
   }
+
+  @Test
+  func `Activity shows which services visits reach, for admins only`() async throws {
+    try await withVisitsApp { app in
+      try await listService("insights", isPublic: true, on: app)
+      try await listService("smart-labeler", on: app)
+      try await visit(
+        "insights", token: try await signTapisToken(on: app, username: "ada"), on: app)
+      try await visit(
+        "insights", event: .used, token: try await signTapisToken(on: app, username: "ada"),
+        on: app)
+      try await visit("insights", on: app)
+
+      try await app.testing().test(
+        .GET, "api/portal-services/activity", headers: app.userAuth,
+        afterResponse: { res async throws in #expect(res.status == .forbidden) },
+      )
+      try await app.testing().test(
+        .GET, "api/portal-services/activity", headers: app.adminAuth,
+        afterResponse: { res async throws in
+          let rows = try res.content.decode([PortalServiceActivity].self)
+          #expect(rows.map(\.portalID) == ["insights", "smart-labeler"])
+          #expect(rows[0].lastVisitDay == UTCDay.string(from: Date()))
+          // Signed in and signed out together: the question is whether visits arrive at all.
+          #expect(rows[0].todayOpened == 2)
+          #expect(rows[0].todayUsed == 1)
+          #expect(rows[1].lastVisitDay == nil)
+          #expect(rows[1].todayOpened == 0)
+        },
+      )
+    }
+  }
 }

@@ -96,13 +96,16 @@ extension Resource {
     var nextCollectionAt: Date?
     /// Number of days booked between successful dispatches.
     var collectionIntervalDays: Int?
+    /// When its last collection succeeded. The console compares it with recent failures to show
+    /// whether a resource is collecting; nil until the first success.
+    var lastCollectedAt: Date?
     var createdAt: Date?
     var updatedAt: Date?
     var deletedAt: Date?
 
     enum CodingKeys: String, CodingKey {
       case id, accountID, name, type, metrics, releases, links, card, nextCollectionAt,
-        collectionIntervalDays, createdAt, updatedAt, deletedAt
+        collectionIntervalDays, lastCollectedAt, createdAt, updatedAt, deletedAt
     }
   }
 
@@ -123,6 +126,7 @@ extension Resource {
       card: $patraCards.value.flatMap { Self.card(from: $0, resourceType: $type.value) },
       nextCollectionAt: $nextCollectionAt.value ?? nil,
       collectionIntervalDays: $collectionIntervalDays.value,
+      lastCollectedAt: $lastCollectedAt.value ?? nil,
       createdAt: createdAt,
       updatedAt: updatedAt,
       deletedAt: deletedAt,

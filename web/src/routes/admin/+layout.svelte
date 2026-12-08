@@ -12,6 +12,7 @@
 		Ticket,
 		AppWindow,
 		Landmark,
+		History,
 		Users
 	} from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -49,7 +50,8 @@
 		{ href: '/admin/service-tokens', label: 'Service tokens', icon: Ticket },
 		{ href: '/admin/portal-services', label: 'Portal services', icon: AppWindow },
 		{ href: '/admin/organizations', label: 'Organizations', icon: Landmark },
-		{ href: '/admin/administrators', label: 'Administrators', icon: Users }
+		{ href: '/admin/administrators', label: 'Administrators', icon: Users },
+		{ href: '/admin/changes', label: 'Changes', icon: History }
 	];
 
 	const isActive = (href: string) =>

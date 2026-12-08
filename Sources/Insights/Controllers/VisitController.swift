@@ -60,6 +60,15 @@ struct VisitController: RouteCollection {
         summary: "List the services visits may name",
         response: .type([PortalService.Public].self)
       )
+    services.grouped(Require.admin).get("activity", use: activity)
+      .openAPI(
+        tags: "Visits",
+        summary: "Each service's latest visit day and today's counts",
+        description:
+          "Every audience, sign-in providers included: it answers whether visits arrive.",
+        response: .type([PortalServiceActivity].self),
+        auth: .bearer()
+      )
     services.grouped(Require.admin).post(use: create)
       .openAPI(
         tags: "Visits",
@@ -372,6 +381,35 @@ struct VisitController: RouteCollection {
   }
 
   // MARK: - Service list
+
+  @Sendable
+  /// Whether visits are reaching each service: its latest day with any visit, and today's counts.
+  ///
+  /// For the console during a rollout, where the question is "is the beacon wired up", not "how
+  /// popular is it". So it counts every audience, including Google, GitHub and ORCID sign-ins that
+  /// the public figures leave out. Admin only: a day-level timestamp per service is more than the
+  /// public pages show.
+  func activity(req: Request) async throws -> [PortalServiceActivity] {
+    guard let sql = req.db as? any SQLDatabase else {
+      throw Abort(.internalServerError, reason: "Visits need an SQL database.")
+    }
+    let today = UTCDay.string(from: Date())
+    return try await sql.raw(
+      """
+      SELECT s.portal_id AS "portalID",
+        to_char(max(d.day), 'YYYY-MM-DD') AS "lastVisitDay",
+        coalesce(sum(d.count) FILTER (
+          WHERE d.day = \(bind: today)::date AND d.event = \(bind: VisitEvent.opened.rawValue)), 0
+        )::bigint AS "todayOpened",
+        coalesce(sum(d.count) FILTER (
+          WHERE d.day = \(bind: today)::date AND d.event = \(bind: VisitEvent.used.rawValue)), 0
+        )::bigint AS "todayUsed"
+      FROM portal_services s LEFT JOIN service_visit_daily d ON d.service_id = s.id
+      GROUP BY s.portal_id
+      ORDER BY s.portal_id
+      """
+    ).all(decoding: PortalServiceActivity.self)
+  }
 
   @Sendable
   /// Every listed service, by name. Public: the names are already on the portal.

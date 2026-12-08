@@ -8,6 +8,8 @@ import type {
 	Organization,
 	OrganizationWrite,
 	PortalService,
+	PortalServiceActivity,
+	AdminAuditEvent,
 	Platform,
 	QueueInsight,
 	Release,
@@ -61,14 +63,19 @@ export const adminApi = {
 	releases: () => api<Release[]>('/releases'),
 	vaults: () => api<Vault[]>('/vaults'),
 	serviceTokens: () => api<ServiceToken[]>('/service-tokens'),
-	recentMetrics: (limit = 100) => api<Metric[]>('/metrics', { query: { limit } }),
+	recentMetrics: (limit = 100, filter: { resourceID?: string; type?: string } = {}) =>
+		api<Metric[]>('/metrics', {
+			query: { limit, resourceID: filter.resourceID || undefined, type: filter.type || undefined }
+		}),
 	queues: () => api<QueueInsight>('/admin/queues'),
 	failures: (limit = 50) => api<JobFailureInsight[]>('/admin/failures', { query: { limit } }),
 	dismissFailure: (id: string) => api<void>(`/admin/failures/${id}`, { method: 'DELETE' }),
 	clearFailures: () => api<void>('/admin/failures', { method: 'DELETE' }),
 	watermarks: () => api<WatermarkInsight[]>('/admin/watermarks'),
+	audit: (limit = 100) => api<AdminAuditEvent[]>('/admin/audit', { query: { limit } }),
 
 	portalServices: () => api<PortalService[]>('/portal-services'),
+	portalServiceActivity: () => api<PortalServiceActivity[]>('/portal-services/activity'),
 	createPortalService: (body: PortalServiceWrite) =>
 		api<PortalService>('/portal-services', { method: 'POST', body }),
 	updatePortalService: (id: string, body: PortalServiceWrite) =>
