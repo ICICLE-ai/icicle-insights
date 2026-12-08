@@ -28,6 +28,7 @@
 		formatRelative,
 		kindLabel,
 		METRICS,
+		platformColor,
 		platformLabel,
 		whole
 	} from '#lib/format.ts';
@@ -231,6 +232,7 @@
 								width={72}
 								height={20}
 								label="{r.name} {METRICS[trendMetric].short} trend"
+								color={platformColor(r.platform)}
 							/>
 						</td>
 						<td class="px-3 py-2 text-right text-xs whitespace-nowrap text-muted-foreground">

@@ -96,12 +96,12 @@
 				</Card.Description>
 			</Card.Header>
 			<Card.Content>
-				<!-- Neutral ink: releases span every platform, and the blue slot means GitHub everywhere else. -->
+				<!-- The aggregate colour: releases span every platform, and the blue slot means GitHub everywhere else. -->
 				<ColumnChart
 					data={months}
 					unit="releases"
 					label="Releases per month over the last 12 months"
-					color="color-mix(in oklch, var(--foreground) 65%, transparent)"
+					color="var(--aggregate)"
 				/>
 			</Card.Content>
 		</Card.Root>

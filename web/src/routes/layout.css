@@ -6,7 +6,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /* Design direction: an instrument, not a brochure. A quiet zinc surface so the data is the loudest
- * thing on the page; one categorical palette whose slots follow the platform, never its rank; and
+ * thing on the page, and the colour lives in the charts; one categorical palette whose slots follow
+ * the platform, never its rank, plus one aggregate violet for cross-platform totals; and
  * Geist throughout, with tabular figures only where numbers line up in columns. */
 
 :root {
@@ -52,6 +53,9 @@
 	--series-4: #eda100;
 	--series-5: #e87ba4;
 	--series-6: #008300;
+	/* Totals that span platforms (releases, the catalog) take a violet no platform uses, so they
+	 * have colour without claiming to be GitHub's blue. */
+	--aggregate: #7c5cd6;
 	--gain: #006300;
 	--loss: #c62f2f;
 	--grid: oklch(0.94 0.003 286);
@@ -97,6 +101,7 @@
 	--series-4: #c98500;
 	--series-5: #d55181;
 	--series-6: #008300;
+	--aggregate: #9a80ea;
 	--gain: #0ca30c;
 	--loss: #e66767;
 	--grid: oklch(1 0 0 / 7%);
@@ -115,6 +120,7 @@
 	--color-series-1: var(--series-1);
 	--color-series-2: var(--series-2);
 	--color-series-3: var(--series-3);
+	--color-aggregate: var(--aggregate);
 	--color-gain: var(--gain);
 	--color-loss: var(--loss);
 	--color-grid: var(--grid);

@@ -103,7 +103,7 @@
 						<span>{visitKindLabel(k.kind)}</span>
 						<span class="h-2 rounded-full bg-muted">
 							<span
-								class="block h-2 rounded-full bg-[var(--series-1)]"
+								class="block h-2 rounded-full bg-linear-to-r from-aggregate/60 to-aggregate"
 								style="width: {(k[measure] / largest) * 100}%"
 							></span>
 						</span>

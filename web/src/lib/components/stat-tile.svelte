@@ -5,6 +5,7 @@
 	import type { Tile } from '#lib/data/types.ts';
 	import {
 		compact,
+		platformColor,
 		metricDescription,
 		metricLabel,
 		metricPeriod,
@@ -40,6 +41,8 @@
 	const period = $derived(metricPeriod(tile.type));
 	const description = $derived(metricDescription(tile.type));
 	const platform = $derived(showPlatform ? metricPlatform(tile.type) : undefined);
+	// The line takes its platform's colour even when the name is not shown: a metric has one source.
+	const color = $derived(platformColor(metricPlatform(tile.type)));
 </script>
 
 {#snippet body()}
@@ -63,7 +66,7 @@
 	</span>
 	<span class="text-[11px] text-muted-foreground">{period}</span>
 	{#if tile.series.length > 1}
-		<Sparkline points={tile.series} width={140} height={26} label="{label} trend" />
+		<Sparkline points={tile.series} width={140} height={26} label="{label} trend" {color} />
 	{:else if tile.kind === 'lifetime'}
 		<span class="text-[11px] leading-[26px] text-muted-foreground">Lifetime total</span>
 	{:else}
