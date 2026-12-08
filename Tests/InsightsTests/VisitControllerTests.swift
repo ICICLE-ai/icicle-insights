@@ -66,6 +66,19 @@ struct VisitControllerTests {
   }
 
   @Test
+  func `An administrator's visit is counted but not recorded as a change`() async throws {
+    try await withVisitsApp { app in
+      try await listService("smart-labeler", on: app)
+
+      try await visit("smart-labeler", token: app.adminToken, on: app)
+
+      let counted = try await counts(on: app)
+      #expect(counted == ["opened/signed_in": 1])
+      #expect(try await AdminAuditEvent.query(on: app.db).count() == 0)
+    }
+  }
+
+  @Test
   func `Signed out, only a public service counts, once per address`() async throws {
     try await withVisitsApp { app in
       try await listService("insights", isPublic: true, on: app)

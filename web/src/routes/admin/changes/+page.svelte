@@ -21,7 +21,8 @@
 	let filter = $state('');
 	const rows = $derived(
 		(data.data ?? []).filter((e) =>
-			`${e.actor} ${e.method} ${e.path}`.toLowerCase().includes(filter.toLowerCase())
+			// The Action column's words too, so "Removed" finds what the table calls removed.
+			`${e.actor} ${action(e)} ${e.method} ${e.path}`.toLowerCase().includes(filter.toLowerCase())
 		)
 	);
 

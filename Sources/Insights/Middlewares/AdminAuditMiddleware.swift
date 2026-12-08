@@ -7,11 +7,20 @@ import Vapor
 /// new admin route is covered without anyone remembering to add it. Reads are skipped; they
 /// change nothing and would bury the changes.
 ///
+/// Only writes that passed a ``Require`` count. Open routes such as the visit beacon also see an
+/// admin's token whenever an admin browses the portal. Recording those buried real deletes and
+/// revokes under page views within a day, and turned the log into a record of when each admin
+/// browsed.
+///
 /// A failure to record is logged, never raised: the change has already happened, and failing the
 /// response would tell the admin it did not.
 struct AdminAuditMiddleware: AsyncMiddleware {
   /// Methods that change nothing.
   static let reads: [HTTPMethod] = [.GET, .HEAD, .OPTIONS]
+
+  /// The longest path kept. Admin routes take UUIDs and short ids, so anything longer is junk an
+  /// admin sent, and the record does not need all of it.
+  static let maxPathLength = 512
 
   func respond(to request: Request, chainingTo next: any AsyncResponder) async throws -> Response {
     let response: Response
@@ -29,6 +38,7 @@ struct AdminAuditMiddleware: AsyncMiddleware {
 
   private func record(_ request: Request, status: HTTPStatus) async {
     guard !Self.reads.contains(request.method),
+      request.storage[Require.Satisfied.self] == true,
       let user = request.auth.get(TapisUser.self), user.isAdmin
     else { return }
 
@@ -37,7 +47,8 @@ struct AdminAuditMiddleware: AsyncMiddleware {
       ?? request.url.path
     let event = AdminAuditEvent(
       actor: user.username, method: request.method.rawValue, route: route,
-      path: request.url.path, status: Int(status.code))
+      path: String(request.url.path.unicodeScalars.prefix(Self.maxPathLength)),
+      status: Int(status.code))
     do {
       try await event.create(on: request.db)
     } catch {

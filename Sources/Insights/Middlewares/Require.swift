@@ -48,6 +48,12 @@ struct Require: AsyncMiddleware {
     return client.resourceID == path
   }
 
+  /// Marks a request that passed a requirement, so ``AdminAuditMiddleware`` can tell a change made
+  /// on an administrator's authority from an open route an administrator happens to call.
+  enum Satisfied: StorageKey {
+    typealias Value = Bool
+  }
+
   func respond(to request: Request, chainingTo next: any AsyncResponder) async throws -> Response {
     guard satisfiedBy(request) else {
       // The only place either status is produced. A caller nobody could authenticate is a 401;
@@ -72,6 +78,7 @@ struct Require: AsyncMiddleware {
       throw Abort(authenticated ? .forbidden : .unauthorized)
     }
 
+    request.storage[Satisfied.self] = true
     return try await next.respond(to: request)
   }
 

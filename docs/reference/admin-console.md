@@ -42,7 +42,7 @@ The token is held in memory only. Reloading the page forgets it unless TapisUI s
 
 *N resources under collection.* A filter box matches name, kind or account. Columns: **Resource**,
 **Kind**, **Account**, **Cadence**, **Last collection**, **Next collection** (*in N days*, *Not scheduled*, or — for npm and PyPI).
-**Last collection** reads *OK 3 days ago*, *Failing since yesterday* (links to **Operations**, the cause on hover),
+**Last collection** reads *OK 3 days ago*, *Failing since yesterday*, dated from the first failure after the last success (links to **Operations**, the newest cause on hover),
 *Not collected yet*, or *Not collected* for npm and PyPI.
 
 | Control | Fields or effect |
@@ -142,6 +142,7 @@ by**, **Since**. The root administrator is marked **Root**, and you are marked *
 ## Changes
 
 *The 500 newest changes administrators made, newest first. Request contents are never kept.*
+Only admin routes are listed. An administrator's own portal visits are counted as visits, not changes.
 A filter box matches person, action or path. **Refresh** reloads.
 
 | Column | Shows |
