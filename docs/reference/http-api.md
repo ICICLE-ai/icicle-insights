@@ -107,6 +107,7 @@ Probes are not rate limited.
 | POST | `/api/visits` | Anyone, from a listed origin | `service` (a portal id), `event` (`opened` or `used`, default `opened`). Signed in with a Tapis token, or signed out on a public service. `204` whether counted or not. `400` unlisted service, `401` signed out on a private service, `403` unlisted origin. Body up to 1 KB |
 | GET | `/api/portal-services` | Public | Every listed service |
 | POST | `/api/portal-services` | Admin | `portalID`, `name`, `resourceID`, `isPublic`. `409` when the portal id is listed |
+| POST | `/api/portal-services/import` | Admin | An array of `portalID`, `name`, `isPublic`, up to 500. Adds each id, or replaces the name and visibility of one already listed. Resource links are kept. All or none: `400` names the first bad entry |
 | PUT | `/api/portal-services/{id}` | Admin | `name`, `resourceID`, `isPublic`. The portal id never changes |
 | DELETE | `/api/portal-services/{id}` | Admin | `409` when the service has visits |
 | GET | `/api/organizations` | Admin | Every named organization |
