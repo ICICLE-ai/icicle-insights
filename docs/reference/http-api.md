@@ -26,7 +26,7 @@ service* also accepts the service token issued for that resource.
 | GET | `/api/insights/series` | Public | The above, plus `type` (required), `bucket` (`day` or `week`), `groupBy` (`none` or `platform`) |
 | GET | `/api/insights/visits` | Public | `from`, `to`, `service` (a portal id). Daily visits per portal service, zero-filled from the day it was listed. Google, GitHub and ORCID sign-ins are left out |
 | GET | `/api/insights/visits/organizations` | Public | `from`, `to`, `service`. Signed-in visits per organization, with the services behind each, and totals per type. Google, GitHub and ORCID sign-ins are left out. Days with fewer than 5 people from an organization, per service and event, are merged into one row, except for admins. Totals per type are taken after the merge |
-| GET | `/api/insights/logins` | Public | `from`, `to`, `resourceID`, `groupBy` (`kind` or `source`). Sources under five people a day are folded into `other`. Google, GitHub and ORCID sign-ins are left out |
+| GET | `/api/insights/logins` | Public | `from`, `to`, `resourceID`, `groupBy` (`kind` or `source`). Sources, or kinds, under five people a day are folded into `other`. Google, GitHub and ORCID sign-ins are left out |
 | GET | `/api/insights/resources` | Public | The above range filters, plus `sort` (metric id, default `stars`), `order` (`desc` or `asc`), `limit` (1–500, default 50), `offset`, `kind` |
 
 `to` defaults to today, and a later day counts as today. `from` defaults to 90 days before `to`. A
@@ -60,7 +60,7 @@ range may span at most 731 days.
 | GET | `/api/metrics` | Public | `resourceID`, `type`, `limit` (1–1000, default 1000). The newest readings, returned oldest first |
 | POST | `/api/metrics` | Admin | `resourceID`, `type`, `reading` (0 or more). Not a lifetime type |
 | POST | `/api/resources/{id}/metrics` | Admin or service | `type`, `reading`. 60 requests a minute per service token |
-| POST | `/api/resources/{id}/logins` | Admin or service | `day`, `sources` (`kind`, `name`, `logins`, `uniqueUsers`). Only the resource in `LOGIN_RESOURCE_ID`, else `403`. Replaces the day. Body up to 1 MB. 60 requests a minute per service token. `200`, or `400` naming the broken rule, `409` when two posts for one day race |
+| POST | `/api/resources/{id}/logins` | Admin or service | `day`, `sources` (`kind`, `name`, `logins`, `uniqueUsers`). Only the resource in `LOGIN_RESOURCE_ID`, else `403`. Replaces the day. Body up to 1 MB. 60 requests a minute per service token. `200`, or `400` naming the broken rule, `409` when two posts for one day race. A second post for a day waits for the first, then replaces it |
 | GET | `/api/metrics/{id}` | Public | |
 | PATCH | `/api/metrics/{id}` | Admin | `reading`, `type` |
 | DELETE | `/api/metrics/{id}` | Admin | |

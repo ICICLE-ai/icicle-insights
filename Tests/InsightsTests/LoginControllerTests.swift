@@ -214,6 +214,14 @@ struct LoginControllerTests {
     LoginDayReport(
       day: "2026-01-01", sources: [.init(kind: .institution, name: "  ", logins: 1, uniqueUsers: 1)]
     ),
+    // A zero-width space, which would show as a blank name on the public chart.
+    LoginDayReport(
+      day: "2026-01-01",
+      sources: [.init(kind: .institution, name: "Oh\u{200B}io", logins: 1, uniqueUsers: 1)]),
+    // A direction override, which would show a reversed name.
+    LoginDayReport(
+      day: "2026-01-01",
+      sources: [.init(kind: .institution, name: "\u{202E}ytisrevinU", logins: 1, uniqueUsers: 1)]),
     // More sign-ins than any real day, enough to overflow a sum.
     LoginDayReport(
       day: "2026-01-01",
@@ -290,6 +298,52 @@ struct LoginControllerTests {
           #expect(!series.groups.contains { $0.name == "Tiny College" || $0.name == "ORCID" })
         },
       )
+    }
+  }
+}
+
+extension LoginControllerTests {
+  @Test
+  func `By kind, a kind under five people a day folds into other`() async throws {
+    try await withInsightsApp { app in
+      let (resourceID, token) = try await portal(on: app)
+      try await post(
+        .init(
+          day: day(1),
+          sources: [
+            count(.institution, "The Ohio State University", 30, 12),
+            count(.tacc, "TACC", 3, 2),
+          ]),
+        to: resourceID, token: token, on: app)
+
+      try await app.testing().test(
+        .GET, "api/insights/logins?from=\(day(3))&groupBy=kind",
+        afterResponse: { res async throws in
+          #expect(res.status == .ok)
+          let series = try res.content.decode(LoginSeries.self)
+          // TACC is one source, so its kind's 2 people would name it. It folds like a source.
+          #expect(series.groups.map(\.key) == ["institution", "other"])
+          #expect(series.groups.last?.logins == 3)
+          #expect(!series.groups.contains { $0.key == "tacc" })
+        },
+      )
+    }
+  }
+
+  @Test
+  func `A resent day with different sources replaces the first`() async throws {
+    try await withInsightsApp { app in
+      let (resourceID, token) = try await portal(on: app)
+      try await post(
+        .init(day: day(1), sources: [count(.tacc, "TACC", 20, 14)]),
+        to: resourceID, token: token, on: app)
+      try await post(
+        .init(day: day(1), sources: [count(.institution, "The Ohio State University", 9, 6)]),
+        to: resourceID, token: token, on: app)
+
+      let rows = try await LoginSourceDaily.query(on: app.db).all()
+      #expect(rows.map(\.logins) == [9])
+      #expect(try await LoginDay.query(on: app.db).count() == 1)
     }
   }
 }

@@ -34,7 +34,7 @@ curl -X POST "https://insights.pods.icicleai.tapis.io/api/resources/$RESOURCE_ID
 - `kind` is `tacc`, `institution`, `globus_id` or `social`.
 - List each kind and name once. Leave out sources nobody used.
 - `uniqueUsers` is from 1 to `logins`. `logins` is at most 10,000,000.
-- A `name` is at most 200 characters.
+- A `name` is at most 200 characters, with no invisible or control characters.
 - Retry only on `409`. A `400` names a rule the post breaks, and resending it fails the same way.
 - Send `"sources": []` for a day with no sign-ins. That records zero.
 - Resending a day replaces it, so retries are safe.

@@ -124,6 +124,21 @@ struct LoginController: RouteCollection {
     // any other constraint failure would fail the same way on every retry.
     try await conflictOnUniqueViolation("Another post for this day is in progress. Retry.") {
       try await req.db.transaction { tx in
+        // Claim the day before touching its counts. The upsert locks the day's row, so a second
+        // post for the same day waits here until the first commits. Its delete then sees and
+        // removes the first post's rows. Deleting first let two posts with different sources
+        // both survive, because a waiting delete never sees rows inserted while it waited.
+        guard let sql = tx as? any SQLDatabase else {
+          throw Abort(.internalServerError, reason: "Sign-ins need an SQL database.")
+        }
+        try await sql.raw(
+          """
+          INSERT INTO login_days (id, resource_id, day, reported_at)
+          VALUES (\(bind: UUID()), \(bind: resourceID), \(bind: day)::date, now())
+          ON CONFLICT (resource_id, day) DO UPDATE SET reported_at = excluded.reported_at
+          """
+        ).run()
+
         let sourceIDs = try await Self.sourceIDs(for: counts, on: tx)
 
         try await LoginSourceDaily.query(on: tx)
@@ -139,17 +154,6 @@ struct LoginController: RouteCollection {
             uniqueUsers: count.uniqueUsers,
           )
         }.create(on: tx)
-
-        if let reported = try await LoginDay.query(on: tx)
-          .filter(\.$resource.$id == resourceID)
-          .filter(\.$day == day)
-          .first()
-        {
-          reported.reportedAt = Date()
-          try await reported.save(on: tx)
-        } else {
-          try await LoginDay(resourceID: resourceID, day: day, reportedAt: Date()).create(on: tx)
-        }
       }
     }
 
@@ -186,6 +190,15 @@ struct LoginController: RouteCollection {
       // combining accents passed `count` and then broke the check constraint.
       guard name.unicodeScalars.count <= maxNameLength else {
         throw Abort(.badRequest, reason: "'name' must be at most \(maxNameLength) characters.")
+      }
+      // Control and format characters (zero-width spaces, direction overrides) would show on
+      // the public chart as a blank or a reversed name. No institution's name needs them.
+      guard
+        !name.unicodeScalars.contains(where: {
+          $0.properties.generalCategory == .control || $0.properties.generalCategory == .format
+        })
+      else {
+        throw Abort(.badRequest, reason: "'name' must not hold invisible or control characters.")
       }
       guard seen.insert(key(source.kind, name)).inserted else {
         throw Abort(
@@ -281,6 +294,7 @@ struct LoginController: RouteCollection {
     let columns: SQLQueryString =
       switch grouping {
       case .kind:
+        // Grouped again below, so a kind's whole day can be held to the threshold.
         "s.kind AS grp, s.kind AS kind, s.kind AS name"
       case .source:
         """
@@ -290,15 +304,25 @@ struct LoginController: RouteCollection {
         """
       }
 
+    // The outer query holds every group's day to the same threshold. Without it a kind with
+    // one real source, such as TACC, showed a count of 2 that the source view folds into Other.
     let rows = try await sql.raw(
       """
-      SELECT to_char(d.day, 'YYYY-MM-DD') AS t, \(columns),
-        sum(d.logins)::bigint AS logins, sum(d.unique_users)::bigint AS "uniqueUsers"
-      FROM login_source_daily d
-      JOIN login_sources s ON s.id = d.source_id
-      JOIN resources r ON r.id = d.resource_id AND r.deleted_at IS NULL
-      WHERE d.day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date\(resourceFilter)
-        AND s.kind <> \(bind: LoginSourceKind.social.rawValue)
+      SELECT g.t,
+        CASE WHEN g."uniqueUsers" < \(unsafeRaw: "\(Self.minimumNamedUsers)") THEN 'other' ELSE g.grp END AS grp,
+        CASE WHEN g."uniqueUsers" < \(unsafeRaw: "\(Self.minimumNamedUsers)") THEN NULL ELSE g.kind END AS kind,
+        CASE WHEN g."uniqueUsers" < \(unsafeRaw: "\(Self.minimumNamedUsers)") THEN '' ELSE g.name END AS name,
+        sum(g.logins)::bigint AS logins, sum(g."uniqueUsers")::bigint AS "uniqueUsers"
+      FROM (
+        SELECT to_char(d.day, 'YYYY-MM-DD') AS t, \(columns),
+          sum(d.logins)::bigint AS logins, sum(d.unique_users)::bigint AS "uniqueUsers"
+        FROM login_source_daily d
+        JOIN login_sources s ON s.id = d.source_id
+        JOIN resources r ON r.id = d.resource_id AND r.deleted_at IS NULL
+        WHERE d.day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date\(resourceFilter)
+          AND s.kind <> \(bind: LoginSourceKind.social.rawValue)
+        GROUP BY 1, 2, 3, 4
+      ) g
       GROUP BY 1, 2, 3, 4
       """
     ).all(decoding: Row.self)

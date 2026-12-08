@@ -35,6 +35,10 @@ The dashboard is public. A source with one person a day could identify that pers
 who knows they work there. So the read folds any source with fewer than five people on a day into
 *Other* for that day. The rule runs in the query, and the names never leave the database.
 
+The view by kind follows the same rule. A kind such as TACC is in practice one source, so a kind
+with fewer than five people on a day is folded into *Other* too. Otherwise the kind view would
+show a count the source view had hidden.
+
 A source can be named on a busy day and folded on a quiet one. Its line then drops on the quiet
 day while *Other* rises by the same amount. The total stays right.
 
