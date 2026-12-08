@@ -65,8 +65,13 @@ to past visits too. Classifying can lag behind counting without losing anything.
 ## Small organizations are merged
 
 A count can identify someone when few people share the label. "One visit from a five-person
-company" is nearly a name. So the public view merges every organization with fewer than five
-opens or uses in the range into one row. Administrators see each one.
+company" is nearly a name. So the public view moves each day on which fewer than five people from
+an organization opened or used a service into one row, Other organizations. Administrators see
+each organization in full.
+
+The check is per day, not over the range. Over the range, one person who visited on five days
+would be named. Moving the start date a day at a time would then date each visit. The totals by
+type are built after this merge, so they give nothing away either.
 
 ## Nothing is stored as text
 

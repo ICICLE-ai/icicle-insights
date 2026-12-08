@@ -102,7 +102,7 @@ Release dates are recorded to the month.
 | **Organizations** | Signed-in visits by the organization of each account. **All services** or one service, and **Opened** or **Used** |
 | **By type** | A bar per type, plus **Not classified yet**. TACC-issued accounts show as **Texas Advanced Computing Center**, typed Academia |
 | Organizations table | **Organization**, **Type**, **Opened**, **Used**, and **Top services** when showing all services |
-| **Other organizations** | Every organization under 5 opens or uses in the range, merged. Administrators see each one |
+| **Other organizations** | Each day on which fewer than 5 people from an organization opened or used a service, merged. Administrators see each organization in full |
 
 Each visitor counts once per service a day, so totals are user-days, not distinct people.
 

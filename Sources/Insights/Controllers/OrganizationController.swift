@@ -11,10 +11,12 @@ import struct Foundation.UUID
 /// controller names those domains and reads the counts back by organization.
 ///
 /// A small organization's count can point at one person: "1 visit from a five-person company"
-/// is nearly a name. So the public breakdown merges every organization under
-/// ``minimumPublicCount`` into one "Other organizations" row. Administrators see every row.
+/// is nearly a name. So the public breakdown moves every day on which fewer than
+/// ``minimumPublicCount`` people from an organization opened or used a service into one
+/// "Other organizations" row. Administrators see every row.
 struct OrganizationController: RouteCollection {
-  /// Below this many opens or uses in the range, an organization is merged for public readers.
+  /// Below this many people on one day, for one service and event, an organization's visits are
+  /// merged for public readers.
   static let minimumPublicCount = 5
 
   /// Most organizations one import may carry. Enough for a researched list, small enough to keep
@@ -28,8 +30,8 @@ struct OrganizationController: RouteCollection {
         tags: "Insights",
         summary: "Signed-in visits per organization",
         description:
-          "Organizations with fewer than \(Self.minimumPublicCount) opens or uses in the range "
-          + "are merged into one row, except for administrators.",
+          "Days on which fewer than \(Self.minimumPublicCount) people from an organization "
+          + "opened or used a service are merged into one row, except for administrators.",
         query: .type(BreakdownQuery.self),
         response: .type(VisitOrganizationBreakdown.self)
       )
@@ -98,17 +100,25 @@ struct OrganizationController: RouteCollection {
       throw Abort(.internalServerError, reason: "Visits need an SQL database.")
     }
 
+    let grouped = req.auth.get(TapisUser.self)?.isAdmin != true
     let filter: SQLQueryString = service.map { "AND s.portal_id = \(bind: $0)" } ?? ""
+    // For the public, a daily row under the threshold counts toward "Other organizations".
+    // Thresholding the range's sum instead let one person who visited on five days be named,
+    // and sliding `from` a day at a time then dated each visit. A daily row counts distinct
+    // people, so every number left under a name comes from days with enough people behind it.
+    let small: SQLQueryString =
+      grouped ? "d.count < \(bind: Self.minimumPublicCount)" : "false"
     let rows = try await sql.raw(
       """
-      SELECT d.organization, s.portal_id AS "portalID", s.name, d.event,
-        sum(d.count)::bigint AS count
+      SELECT CASE WHEN \(small) THEN \(bind: VisitOrganization.other) ELSE d.organization END
+          AS organization,
+        s.portal_id AS "portalID", s.name, d.event, sum(d.count)::bigint AS count
       FROM service_visit_daily d JOIN portal_services s ON s.id = d.service_id
       WHERE d.audience = \(bind: VisitAudience.signedIn.rawValue)
         AND d.organization <> \(bind: VisitOrganization.provider)
         AND d.day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date
         \(filter)
-      GROUP BY d.organization, s.portal_id, s.name, d.event
+      GROUP BY 1, s.portal_id, s.name, d.event
       """
     ).all(decoding: Row.self)
 
@@ -129,33 +139,19 @@ struct OrganizationController: RouteCollection {
       byOrganization[row.organization, default: [:]][row.portalID] = entry
     }
 
-    let all = byOrganization.map { key, services in
-      Self.count(key: key, organization: named[key], services: Array(services.values))
+    let shown = byOrganization.map { key, services in
+      key == VisitOrganization.other
+        ? Self.count(
+          key: key, name: "Other organizations", kind: "grouped",
+          services: Array(services.values))
+        : Self.count(key: key, organization: named[key], services: Array(services.values))
     }
-    let kinds = Dictionary(grouping: all, by: \.kind).map { kind, members in
+    // Built from the rows as shown, so the merged visits stay under "grouped". Totals by type
+    // taken before merging gave a small organization away whenever few share its type.
+    let kinds = Dictionary(grouping: shown, by: \.kind).map { kind, members in
       VisitKindCount(
         kind: kind, opened: members.reduce(0) { $0 + $1.opened },
         used: members.reduce(0) { $0 + $1.used })
-    }
-
-    let grouped = req.auth.get(TapisUser.self)?.isAdmin != true
-    var shown = all
-    if grouped {
-      let small = all.filter { max($0.opened, $0.used) < Self.minimumPublicCount }
-      shown = all.filter { max($0.opened, $0.used) >= Self.minimumPublicCount }
-      if !small.isEmpty {
-        let merged = Dictionary(grouping: small.flatMap(\.services), by: \.portalID)
-          .compactMap { _, parts -> VisitOrganizationService? in
-            guard var first = parts.first else { return nil }
-            first.opened = parts.reduce(0) { $0 + $1.opened }
-            first.used = parts.reduce(0) { $0 + $1.used }
-            return first
-          }
-        shown.append(
-          Self.count(
-            key: VisitOrganization.other, name: "Other organizations", kind: "grouped",
-            services: merged))
-      }
     }
 
     return VisitOrganizationBreakdown(
@@ -260,7 +256,8 @@ struct OrganizationController: RouteCollection {
       }
     }
 
-    let entries = Array(byDomain.values)
+    // Sorted so two imports at once lock shared rows in the same order and cannot deadlock.
+    let entries = byDomain.values.sorted { $0.domain < $1.domain }
     try await req.db.transaction { db in
       guard let sql = db as? any SQLDatabase else {
         throw Abort(.internalServerError, reason: "Organizations need an SQL database.")

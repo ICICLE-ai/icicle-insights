@@ -35,6 +35,13 @@ export interface PortalServiceWrite {
 	isPublic: boolean;
 }
 
+/** One entry of a portal service import. It never carries a resource link. */
+export interface PortalServiceImportEntry {
+	portalID: string;
+	name: string;
+	isPublic: boolean;
+}
+
 export interface ExpirationDate {
 	day: number;
 	month: number;
@@ -67,7 +74,7 @@ export const adminApi = {
 	updatePortalService: (id: string, body: PortalServiceWrite) =>
 		api<PortalService>(`/portal-services/${id}`, { method: 'PUT', body }),
 	deletePortalService: (id: string) => api<void>(`/portal-services/${id}`, { method: 'DELETE' }),
-	importPortalServices: (body: PortalServiceWrite[]) =>
+	importPortalServices: (body: PortalServiceImportEntry[]) =>
 		api<{ imported: number }>('/portal-services/import', { method: 'POST', body }),
 
 	organizations: () => api<Organization[]>('/organizations'),

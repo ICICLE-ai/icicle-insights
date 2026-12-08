@@ -14,8 +14,9 @@
 	import LoadError from '#lib/components/load-error.svelte';
 	import { adminApi } from '#lib/admin/api.ts';
 	import type { PortalService } from '#lib/api/types.ts';
-	import { formatDate } from '#lib/format.ts';
-	import { PORTAL_ID, parsePortalServiceList } from '#lib/portal-services.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import { formatDate, pluralize } from '#lib/format.ts';
+	import { PORTAL_ID, entryToLine, parsePortalServiceList } from '#lib/portal-services.ts';
 	import { query } from '#lib/query.svelte.ts';
 
 	/**
@@ -206,8 +207,17 @@
 				? null
 				: 'Paste at least one line.'}
 	onsubmit={async () => {
-		const { imported } = await adminApi.importPortalServices(parsed.services);
-		toast.success(`Imported ${imported} services`);
+		try {
+			const { imported } = await adminApi.importPortalServices(parsed.services);
+			toast.success(`Imported ${pluralize(imported, 'service')}`);
+		} catch (e) {
+			// The server numbers entries as sent; header and blank lines make that differ from
+			// the line the administrator is looking at.
+			if (e instanceof ApiError) {
+				throw new ApiError(e.status, entryToLine(e.reason, parsed.lines), e.requestID);
+			}
+			throw e;
+		}
 		data.refresh();
 	}}
 >

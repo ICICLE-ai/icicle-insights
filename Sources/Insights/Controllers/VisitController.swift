@@ -75,7 +75,7 @@ struct VisitController: RouteCollection {
     .openAPI(
       tags: "Visits",
       summary: "Add or rename many portal services by portal id",
-      body: .type([PortalService.Write].self),
+      body: .type([PortalService.ImportEntry].self),
       response: .type(PortalServiceImport.self),
       auth: .bearer()
     )
@@ -208,6 +208,23 @@ struct VisitController: RouteCollection {
         reason: "'service' must be 1–64 lowercase letters, digits and single hyphens.")
     }
     return id
+  }
+
+  /// Longest service name, matching `portal_services_name_check`.
+  static let maximumNameLength = 200
+
+  /// Validates a service name: not blank, and within the database's limit.
+  ///
+  /// Counts Unicode scalars, as PostgreSQL's `length()` counts code points. Swift's `count`
+  /// counts what a reader sees, so a name with combining accents passed here and then broke the
+  /// check constraint, which surfaced as a 500 or as a misleading "already listed".
+  static func requireServiceName(_ value: String) throws -> String {
+    let name = try requireNonBlank(value, "name")
+    guard name.unicodeScalars.count <= maximumNameLength else {
+      throw Abort(
+        .badRequest, reason: "'name' must be at most \(maximumNameLength) characters.")
+    }
+    return name
   }
 
   /// An HMAC of the visitor under today's key, so a visitor is recognisable within the day and
@@ -368,7 +385,7 @@ struct VisitController: RouteCollection {
     let input = try req.content.decode(PortalService.Write.self)
     let service = PortalService(
       portalID: try Self.requirePortalID(input.portalID),
-      name: try requireNonBlank(input.name, "name"),
+      name: try Self.requireServiceName(input.name),
       resourceID: try await Self.requireResource(input.resourceID, on: req.db),
       isPublic: input.isPublic ?? false,
     )
@@ -388,31 +405,46 @@ struct VisitController: RouteCollection {
   /// service keeps its resource link, which the list does not carry; its name and visibility are
   /// replaced. New services are counted from today, like one added by hand.
   func importMany(req: Request) async throws -> PortalServiceImport {
-    let inputs = try req.content.decode([PortalService.Write].self)
+    let inputs = try req.content.decode([PortalService.ImportEntry].self)
     guard inputs.count <= Self.maximumImport else {
       throw Abort(.badRequest, reason: "Import at most \(Self.maximumImport) services at a time.")
     }
-    // Later entries win, so a list naming an id twice behaves like two imports in order.
-    var byID: [String: (name: String, isPublic: Bool)] = [:]
+    // A repeated id is refused rather than letting the later entry win: the list showed both
+    // names, and a count that disagrees with what was pasted hides which one was dropped.
+    var firstEntry: [String: Int] = [:]
+    var entries: [(portalID: String, name: String, isPublic: Bool)] = []
     for (index, input) in inputs.enumerated() {
+      let portalID: String
+      let name: String
       do {
-        let portalID = try Self.requirePortalID(input.portalID)
-        let name = try requireNonBlank(input.name, "name")
-        guard name.count <= 200 else {
-          throw Abort(.badRequest, reason: "'name' must be at most 200 characters.")
-        }
-        byID[portalID] = (name, input.isPublic ?? false)
+        portalID = try Self.requirePortalID(input.portalID)
+      } catch {
+        throw Abort(
+          .badRequest,
+          reason: "Entry \(index + 1): 'portalID' must be 1–64 lowercase letters, digits and "
+            + "single hyphens.")
+      }
+      do {
+        name = try Self.requireServiceName(input.name)
       } catch let error as Abort {
         throw Abort(.badRequest, reason: "Entry \(index + 1): \(error.reason)")
       }
+      if let first = firstEntry[portalID] {
+        throw Abort(
+          .badRequest, reason: "Entry \(index + 1): '\(portalID)' is also entry \(first).")
+      }
+      firstEntry[portalID] = index + 1
+      entries.append((portalID, name, input.isPublic ?? false))
     }
-
-    let entries = byID.map { (portalID: $0.key, name: $0.value.name, isPublic: $0.value.isPublic) }
+    // One fixed order, so two imports at once lock shared rows in the same order and cannot
+    // deadlock each other.
+    entries.sort { $0.portalID < $1.portalID }
+    let ordered = entries
     try await req.db.transaction { db in
       guard let sql = db as? any SQLDatabase else {
         throw Abort(.internalServerError, reason: "Visits need an SQL database.")
       }
-      for entry in entries {
+      for entry in ordered {
         try await sql.raw(
           """
           INSERT INTO portal_services (id, portal_id, name, is_public, created_at, updated_at)
@@ -424,7 +456,7 @@ struct VisitController: RouteCollection {
         ).run()
       }
     }
-    return PortalServiceImport(imported: entries.count)
+    return PortalServiceImport(imported: ordered.count)
   }
 
   @Sendable
@@ -432,7 +464,7 @@ struct VisitController: RouteCollection {
   func update(req: Request) async throws -> PortalService.Public {
     let service = try await Self.find(req)
     let input = try req.content.decode(PortalService.Write.self)
-    service.name = try requireNonBlank(input.name, "name")
+    service.name = try Self.requireServiceName(input.name)
     service.$resource.id = try await Self.requireResource(input.resourceID, on: req.db)
     service.isPublic = input.isPublic ?? false
     try await service.save(on: req.db)

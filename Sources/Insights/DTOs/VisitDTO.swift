@@ -34,6 +34,16 @@ extension PortalService {
     var isPublic: Bool?
   }
 
+  /// One entry of `POST /api/portal-services/import`.
+  ///
+  /// Its own type rather than ``Write`` because an import never touches the resource link. A
+  /// `resourceID` the contract accepted and then ignored would mislead whoever calls it.
+  struct ImportEntry: Content {
+    var portalID: String
+    var name: String
+    var isPublic: Bool?
+  }
+
   func toPublic() throws -> Public {
     Public(
       id: try requireID(), portalID: portalID, name: name, resourceID: $resource.id,

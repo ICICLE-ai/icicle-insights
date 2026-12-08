@@ -106,7 +106,7 @@ Issuing a token for a service revokes its previous one.
 | Control | Fields or effect |
 |---|---|
 | **Add service** | **Portal id** (as in the portal's `registerService` call), **Name**, **Resource** (optional), **Public page**. Visits count from today |
-| **Import list** | **List**: one service per line as `portal id,public or private,name`. A header line starting with `portal` is skipped. Adds new ids and renames listed ones. Resource links are kept |
+| **Import list** | **List**: one service per line as `portal id,public or private,name`. A first line starting `portal id` is a header and skipped. Names up to 200 characters; an id may appear once. Adds new ids and renames listed ones. Resource links are kept |
 | **Edit** | **Name**, **Resource**, **Public page**. The portal id cannot change |
 | **Remove** | Only for a service with no visits. The portal's visits to it are refused from then on |
 
