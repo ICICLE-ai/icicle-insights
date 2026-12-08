@@ -46,6 +46,25 @@ struct AdminInsightController: RouteCollection {
         statusCode: 204,
         auth: .bearer()
       )
+    insights.get("audit", use: audit)
+      .openAPI(
+        tags: "Admin Insights",
+        summary: "List administrators' recent changes, newest first",
+        description: "`limit` 1–500, default 100. Routes and paths only, never request bodies.",
+        response: .type([AdminAuditEvent.Public].self),
+        auth: .bearer()
+      )
+  }
+
+  @Sendable
+  /// The newest changes administrators made, for "who did that, and when".
+  func audit(request: Request) async throws -> [AdminAuditEvent.Public] {
+    let limit = min(max((try? request.query.get(Int.self, at: "limit")) ?? 100, 1), 500)
+    return try await AdminAuditEvent.query(on: request.db)
+      .sort(\.$createdAt, .descending)
+      .limit(limit)
+      .all()
+      .map { $0.toPublic() }
   }
 
   @Sendable

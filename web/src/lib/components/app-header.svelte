@@ -20,14 +20,16 @@
 		{ href: '/models', label: 'Models' },
 		{ href: '/resources', label: 'Resources' },
 		{ href: '/releases', label: 'Releases' },
-		{ href: '/usage', label: 'Usage' },
-		{ href: '/provenance', label: 'Provenance' }
+		{ href: '/usage', label: 'Usage' }
 	];
 
 	const isActive = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 
 	const inAdmin = $derived(page.url.pathname.startsWith('/admin'));
+	// Usage counts portal services, which belong to no registry, so a platform choice would
+	// change nothing there.
+	const platformApplies = $derived(!page.url.pathname.startsWith('/usage'));
 </script>
 
 <header class="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
@@ -40,7 +42,7 @@
 			<div
 				class="order-last flex w-full min-w-0 flex-wrap items-center gap-2 sm:order-none sm:w-auto sm:flex-1"
 			>
-				<ScopePicker {catalog} />
+				{#if platformApplies}<ScopePicker {catalog} />{/if}
 				<RangePicker />
 			</div>
 		{:else}

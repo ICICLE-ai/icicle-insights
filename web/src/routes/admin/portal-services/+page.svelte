@@ -24,12 +24,27 @@
 	 * this list is what keeps made-up names out of the Usage page.
 	 */
 	const data = query(async () => {
-		const [services, resources] = await Promise.all([
+		const [services, resources, activity] = await Promise.all([
 			adminApi.portalServices(),
-			adminApi.resources()
+			adminApi.resources(),
+			adminApi.portalServiceActivity()
 		]);
-		return { services, resources };
+		return { services, resources, activity };
 	});
+
+	/**
+	 * Whether visits reach each service. During a rollout this is the check that the portal is
+	 * wired up: a service still at "No visits yet" a day after the portal change is not sending.
+	 */
+	const activityOf = (portalID: string) => data.data?.activity.find((a) => a.portalID === portalID);
+
+	/** A UTC day as "Today", "Yesterday" or "N days ago", counted in UTC like the visits are. */
+	function lastVisit(day: string | null | undefined): string {
+		if (!day) return 'No visits yet';
+		const today = new Date().toISOString().slice(0, 10);
+		const days = Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000);
+		return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`;
+	}
 
 	let importOpen = $state(false);
 	let list = $state('');
@@ -81,7 +96,7 @@
 		<Skeleton class="h-40 rounded-xl" />
 	{:else}
 		<TableViewport label="Portal services" class="rounded-xl bg-card">
-			<table class="w-full min-w-[560px] text-sm">
+			<table class="w-full min-w-[780px] text-sm">
 				<caption class="sr-only">Portal services</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
@@ -89,6 +104,8 @@
 						<th scope="col" class="px-4 py-2 text-left font-medium">Portal id</th>
 						<th scope="col" class="px-4 py-2 text-left font-medium">Resource</th>
 						<th scope="col" class="px-4 py-2 text-left font-medium">Signed-out visits</th>
+						<th scope="col" class="px-4 py-2 text-left font-medium">Last visit</th>
+						<th scope="col" class="px-4 py-2 text-right font-medium">Today</th>
 						<th scope="col" class="px-4 py-2 text-right font-medium">Counted since</th>
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
@@ -96,13 +113,28 @@
 				<tbody>
 					{#each data.data.services as service (service.id)}
 						<tr class="border-t">
-							<td class="px-4 py-2 font-medium">{service.name}</td>
-							<td class="px-4 py-2 font-mono text-xs">{service.portalID}</td>
+							<td class="px-4 py-2 font-medium whitespace-nowrap">{service.name}</td>
+							<td class="px-4 py-2 font-mono text-xs whitespace-nowrap">{service.portalID}</td>
 							<td class="px-4 py-2 text-muted-foreground">{resourceName(service.resourceID)}</td>
 							<td class="px-4 py-2 text-muted-foreground">
 								{service.isPublic ? 'Counted' : 'Refused'}
 							</td>
-							<td class="px-4 py-2 text-right text-muted-foreground">
+							<td
+								class="px-4 py-2 whitespace-nowrap {activityOf(service.portalID)?.lastVisitDay
+									? ''
+									: 'text-muted-foreground'}"
+							>
+								{lastVisit(activityOf(service.portalID)?.lastVisitDay)}
+							</td>
+							<td
+								class="px-4 py-2 text-right whitespace-nowrap tabular-nums"
+								title="Opened and used today, UTC, signed in and out"
+							>
+								{activityOf(service.portalID)?.todayOpened ?? 0} opened · {activityOf(
+									service.portalID
+								)?.todayUsed ?? 0} used
+							</td>
+							<td class="px-4 py-2 text-right whitespace-nowrap text-muted-foreground">
 								{formatDate(service.createdAt)}
 							</td>
 							<td class="px-2 py-1 text-right">
@@ -121,7 +153,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="6" class="px-4 py-8 text-center text-muted-foreground">
+							<td colspan="8" class="px-4 py-8 text-center text-muted-foreground">
 								No services yet. Add each TapisUI service id the portal registers.
 							</td>
 						</tr>

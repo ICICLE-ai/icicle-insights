@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { ArrowLeft, ExternalLink } from '@lucide/svelte';
+	import { ArrowLeft, Download, ExternalLink } from '@lucide/svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { downloadCsv } from '#lib/csv.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
@@ -18,8 +20,10 @@
 		kindLabel,
 		METRICS,
 		metricLabel,
+		metricShort,
 		platformColor,
-		pluralize
+		pluralize,
+		whole
 	} from '#lib/format.ts';
 	import { platformURL } from '#lib/links.ts';
 	import { query } from '#lib/query.svelte.ts';
@@ -81,6 +85,46 @@
 			lifetime: d.summary.tiles.filter((tile) => tile.kind === 'lifetime')
 		};
 	});
+
+	type ResourceSeries = { type: string; groups: { points: { v: number }[] }[] };
+	const values = (series: ResourceSeries) => series.groups.flatMap((g) => g.points.map((p) => p.v));
+	/**
+	 * Series that changed in the range get a chart. One that held one value all range, such as a
+	 * repository's single fork, is listed in a line instead: a full chart of a flat line took half
+	 * the page and said only its number.
+	 */
+	const moving = <T extends ResourceSeries>(all: T[]) =>
+		all.filter((s) => new Set(values(s)).size > 1);
+	/**
+	 * Every charted metric as one table, a row per point and a column per metric, for reports.
+	 * Readings are taken on the collection schedule, so a date with no reading is left blank.
+	 */
+	function exportCsv(
+		name: string,
+		all: { type: string; groups: { points: { t: string; v: number }[] }[] }[]
+	) {
+		const { from, to } = scope();
+		const byDate = new Map<string, Map<string, number>>();
+		for (const series of all)
+			for (const group of series.groups)
+				for (const p of group.points) {
+					const row = byDate.get(p.t) ?? new Map<string, number>();
+					row.set(series.type, (row.get(series.type) ?? 0) + p.v);
+					byDate.set(p.t, row);
+				}
+		downloadCsv(
+			`${name}-${from}-to-${to}.csv`,
+			['Date', ...all.map((s) => metricLabel(s.type))],
+			[...byDate]
+				.sort(([a], [b]) => a.localeCompare(b))
+				.map(([t, row]) => [t.slice(0, 10), ...all.map((s) => row.get(s.type))])
+		);
+	}
+
+	const steady = (all: ResourceSeries[]) =>
+		all
+			.filter((s) => values(s).length > 0 && new Set(values(s)).size === 1)
+			.map((s) => ({ type: s.type, value: values(s)[0] }));
 </script>
 
 <svelte:head>
@@ -230,8 +274,27 @@
 			{/if}
 
 			{#if d.series.length}
+				<div class="-mb-3 flex justify-end">
+					<Button
+						variant="outline"
+						size="sm"
+						onclick={() => exportCsv(d.resource.name ?? 'resource', d.series)}
+					>
+						<Download />
+						Download CSV
+					</Button>
+				</div>
+			{/if}
+			{#if steady(d.series).length}
+				<p class="text-xs text-muted-foreground">
+					Unchanged in the last {rangeLabel()}: {steady(d.series)
+						.map((s) => `${metricShort(s.type)} (${whole(s.value)})`)
+						.join(', ')}.
+				</p>
+			{/if}
+			{#if moving(d.series).length}
 				<div class="grid gap-6 lg:grid-cols-2">
-					{#each d.series as series (series.type)}
+					{#each moving(d.series) as series (series.type)}
 						<Card.Root>
 							<Card.Header>
 								<Card.Title class="text-sm">{metricLabel(series.type)}</Card.Title>

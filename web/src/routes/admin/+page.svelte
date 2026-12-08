@@ -8,6 +8,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
 	import LoadError from '#lib/components/load-error.svelte';
 	import { adminApi } from '#lib/admin/api.ts';
+	import type { Resource, ServiceToken, Vault } from '#lib/api/types.ts';
 	import { formatDate, formatRelative, metricLabel, whole } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
 
@@ -18,13 +19,82 @@
 	 * Status always pairs its colour with an icon and a word, so it never rests on colour alone.
 	 */
 	const data = query(async () => {
-		const [queue, failures, watermarks] = await Promise.all([
+		const [queue, failures, watermarks, vaults, tokens, resources] = await Promise.all([
 			adminApi.queues(),
 			adminApi.failures(50),
-			adminApi.watermarks()
+			adminApi.watermarks(),
+			adminApi.vaults(),
+			adminApi.serviceTokens(),
+			adminApi.resources()
 		]);
-		return { queue, failures, watermarks };
+		return {
+			queue,
+			failures,
+			watermarks,
+			expiring: expiringCredentials(vaults, tokens, resources)
+		};
 	});
+
+	/** How far ahead a credential's expiry is worth a warning. Matches the Vaults page. */
+	const SOON = 14 * 86_400_000;
+
+	interface Expiring {
+		key: string;
+		kind: 'Platform token' | 'Service token';
+		name: string;
+		expiresAt: string;
+		expired: boolean;
+		href: string;
+	}
+
+	/**
+	 * Credentials that have expired or will within two weeks, soonest first.
+	 *
+	 * Shown here because an expired platform token stops collection without any other sign, and
+	 * every missed day of a 14-day traffic window is lost for good. Only the newest unrevoked
+	 * service token per service counts: issuing a new one revokes the old, so an old one expiring
+	 * is not news.
+	 */
+	function expiringCredentials(
+		vaults: Vault[],
+		tokens: ServiceToken[],
+		resources: Resource[]
+	): Expiring[] {
+		const now = Date.now();
+		const due = (at: string | null | undefined) => !!at && Date.parse(at) - now < SOON;
+		const newest = new Map<string, ServiceToken>();
+		for (const token of tokens) {
+			if (token.revokedAt || !token.resourceID) continue;
+			const key = token.resourceID.toLowerCase();
+			const held = newest.get(key);
+			if (!held || Date.parse(token.createdAt ?? '') > Date.parse(held.createdAt ?? ''))
+				newest.set(key, token);
+		}
+		const serviceName = (id: string) =>
+			resources.find((r) => r.id?.toLowerCase() === id)?.name ?? 'Unknown service';
+		return [
+			...vaults
+				.filter((v) => due(v.expiresAt))
+				.map((v) => ({
+					key: `vault-${v.id}`,
+					kind: 'Platform token' as const,
+					name: v.name ?? '—',
+					expiresAt: v.expiresAt!,
+					expired: Date.parse(v.expiresAt!) < now,
+					href: '/admin/vaults'
+				})),
+			...[...newest]
+				.filter(([, t]) => due(t.expiresAt))
+				.map(([id, t]) => ({
+					key: `token-${t.id}`,
+					kind: 'Service token' as const,
+					name: `${serviceName(id)}${t.label ? ` · ${t.label}` : ''}`,
+					expiresAt: t.expiresAt!,
+					expired: Date.parse(t.expiresAt!) < now,
+					href: '/admin/service-tokens'
+				}))
+		].sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt));
+	}
 
 	// The four states `AdminInsightController` reports. "Not observed" is not a fault on a fresh
 	// deployment — the heartbeat is written by the scheduler's first run — so it reads as a warning.
@@ -78,7 +148,7 @@
 		<Skeleton class="h-28 rounded-xl" />
 		<Skeleton class="h-64 rounded-xl" />
 	{:else}
-		{@const { queue, failures, watermarks } = data.data}
+		{@const { queue, failures, watermarks, expiring } = data.data}
 		<section class="grid gap-3 sm:grid-cols-3" aria-label="Queue">
 			<div class="flex flex-col gap-1 rounded-xl border bg-card p-4">
 				<span class="text-xs text-muted-foreground">Waiting on “{queue.queue}”</span>
@@ -111,6 +181,46 @@
 				</span>
 			</div>
 		</section>
+
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>Credentials expiring</Card.Title>
+				<Card.Description>
+					Platform and service tokens that have expired or will within two weeks. An expired
+					platform token stops collection, and missed days of views and clones cannot be recovered.
+				</Card.Description>
+			</Card.Header>
+			<Card.Content>
+				{#if expiring.length === 0}
+					<p class="flex items-center gap-2 text-sm text-muted-foreground">
+						<CircleCheck class="size-4 text-gain" /> Nothing expires in the next two weeks.
+					</p>
+				{:else}
+					<ul class="flex flex-col divide-y text-sm">
+						{#each expiring as item (item.key)}
+							<li class="flex flex-wrap items-center justify-between gap-2 py-2">
+								<span class="flex min-w-0 items-center gap-2">
+									{#if item.expired}<CircleAlert
+											class="size-4 shrink-0 text-loss"
+										/>{:else}<TriangleAlert
+											class="size-4 shrink-0 text-amber-700 dark:text-amber-400"
+										/>{/if}
+									<span class="text-muted-foreground">{item.kind}</span>
+									<span class="truncate font-medium">{item.name}</span>
+								</span>
+								<span class="flex items-center gap-3">
+									<span class={item.expired ? 'text-loss' : 'text-amber-700 dark:text-amber-400'}>
+										{item.expired ? 'Expired' : 'Expires'}
+										{formatRelative(item.expiresAt)}
+									</span>
+									<a href={item.href} class="text-xs underline underline-offset-2">Replace</a>
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</Card.Content>
+		</Card.Root>
 
 		<Card.Root>
 			<Card.Header>

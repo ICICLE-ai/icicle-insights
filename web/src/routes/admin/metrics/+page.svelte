@@ -25,9 +25,18 @@
 	 * themselves can't be recorded or edited, only deleted, which the server allows as the last
 	 * resort for a total that has gone wrong.
 	 */
+	// Filters, so an older reading can be found and corrected: the newest 100 across every
+	// resource rarely reach back past a week.
+	let filterResource = $state('');
+	let filterType = $state('');
+	const filtered = $derived(!!(filterResource || filterType));
+
 	const data = query(async () => {
 		const [metrics, resources] = await Promise.all([
-			adminApi.recentMetrics(100),
+			adminApi.recentMetrics(filtered ? 500 : 100, {
+				resourceID: filterResource,
+				type: filterType
+			}),
 			adminApi.resources()
 		]);
 		const names = new Map(resources.map((r) => [r.id?.toLowerCase() ?? '', r.name ?? '']));
@@ -66,11 +75,45 @@
 		<div>
 			<h1 class="text-xl font-semibold tracking-tight">Metrics</h1>
 			<p class="max-w-2xl text-sm text-muted-foreground">
-				The 100 newest readings. Manual changes also adjust the matching all-time total.
+				{filtered ? 'Up to 500' : 'The 100'} newest readings{filtered ? ' that match' : ''}. Manual
+				changes also adjust the matching all-time total.
 			</p>
 		</div>
 		<Button onclick={openCreate}><Plus /> Record reading</Button>
 	</div>
+
+	{#if data.data}
+		<div class="flex flex-wrap items-end gap-3" role="group" aria-label="Filter readings">
+			<div class="w-64">
+				<ResourcePicker
+					id="filter-resource"
+					resources={data.data.resources}
+					bind:value={filterResource}
+				/>
+			</div>
+			<Select.Root type="single" bind:value={filterType}>
+				<Select.Trigger class="w-48" aria-label="Metric">
+					{filterType ? metricLabel(filterType) : 'Every metric'}
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="" label="Every metric" />
+					{#each METRIC_ORDER as t (t)}<Select.Item value={t} label={metricLabel(t)} />{/each}
+				</Select.Content>
+			</Select.Root>
+			{#if filtered}
+				<Button
+					variant="ghost"
+					size="sm"
+					onclick={() => {
+						filterResource = '';
+						filterType = '';
+					}}
+				>
+					Clear filters
+				</Button>
+			{/if}
+		</div>
+	{/if}
 
 	{#if data.error && !data.data}
 		<LoadError error={data.error} retry={data.refresh} />

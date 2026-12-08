@@ -6,6 +6,8 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import PlatformDot from './platform-dot.svelte';
 	import type { Catalog } from '#lib/data/catalog.ts';
+	import { HAS_COLLECTOR } from '#lib/admin/collect.ts';
+	import type { Platform } from '#lib/api/types.ts';
 	import { kindLabel, platformLabel, pluralize } from '#lib/format.ts';
 	import { platformParam, setParams, withScope } from '#lib/scope.svelte.ts';
 
@@ -26,6 +28,14 @@
 			map.set(platform, (map.get(platform) ?? 0) + 1);
 		return map;
 	});
+
+	/**
+	 * Platforms worth filtering to. npm and PyPI are tracked but never collected, so choosing one
+	 * showed empty pages. Their resources still appear under Resources, where their page says why.
+	 */
+	const platforms = $derived(
+		(catalog?.platforms ?? []).filter((p) => HAS_COLLECTOR[p as Platform] !== false)
+	);
 
 	const resources = $derived(
 		[...(catalog?.resources ?? [])].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))
@@ -86,7 +96,7 @@
 						<span>All platforms</span>
 						{#if !current}<Check class="ml-auto" />{/if}
 					</Command.Item>
-					{#each catalog?.platforms ?? [] as platform (platform)}
+					{#each platforms as platform (platform)}
 						<Command.Item
 							value="platform {platformLabel(platform)}"
 							onSelect={() => choosePlatform(platform)}

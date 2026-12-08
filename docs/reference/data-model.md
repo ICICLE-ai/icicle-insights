@@ -68,6 +68,7 @@ No table records who visited. The once-a-day check lives in Valkey and expires a
 | Table | Columns | Rules |
 |---|---|---|
 | `job_failures` | `resource_id`, `account_id`, `job`, `subject`, `identifier`, `details`, `severity`, `failed_at` | One row per collection that used up its retries |
+| `admin_audit_events` | `actor`, `method`, `route`, `path`, `status`, `created_at` | One row per write an administrator made, refused ones included. Never the request body |
 
 ## Enumerations
 

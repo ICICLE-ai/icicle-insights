@@ -10,6 +10,9 @@
 	import type { TrendSeries } from '#lib/components/trend-chart.svelte';
 	import { api } from '#lib/api/client.ts';
 	import type { VisitCounts, VisitSeries } from '#lib/api/types.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Download } from '@lucide/svelte';
+	import { downloadCsv } from '#lib/csv.ts';
 	import { whole } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
 	import { rangeLabel, scope } from '#lib/scope.svelte.ts';
@@ -68,6 +71,42 @@
 	});
 
 	const total = $derived(services.reduce((sum, s) => sum + s.totals[field], 0));
+
+	/**
+	 * Uses per open, signed in, as a whole percentage. Blank for a service that has never posted
+	 * `used`: most only report opens, and 0% would read as nobody using them.
+	 */
+	const usedPerOpen = (t: VisitCounts): number | null =>
+		t.usedSignedIn > 0 && t.openedSignedIn > 0
+			? Math.round((t.usedSignedIn / t.openedSignedIn) * 100)
+			: null;
+
+	function exportCsv() {
+		const { from, to } = scope();
+		downloadCsv(
+			`icicle-usage-${from}-to-${to}.csv`,
+			[
+				'Service',
+				'Portal id',
+				'Public',
+				'Opened, signed in',
+				'Used, signed in',
+				'Used per open (%)',
+				'Opened, signed out',
+				'Used, signed out'
+			],
+			(data.data?.services ?? []).map((s) => [
+				s.name,
+				s.portalID,
+				s.isPublic ? 'yes' : 'no',
+				s.totals.openedSignedIn,
+				s.totals.usedSignedIn,
+				usedPerOpen(s.totals),
+				s.isPublic ? s.totals.openedAnonymous : null,
+				s.isPublic ? s.totals.usedAnonymous : null
+			])
+		);
+	}
 	const noun = $derived(audience === 'signedIn' ? 'user-days' : 'address-days');
 </script>
 
@@ -87,7 +126,7 @@
 		<Skeleton class="h-[420px] rounded-xl" />
 	{:else if data.data.services.length === 0}
 		<div class="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">
-			No portal services are listed yet. An administrator adds them under Portal services.
+			Usage appears here once the portal starts reporting which services people open.
 		</div>
 	{:else}
 		<Card.Root class={data.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
@@ -151,14 +190,27 @@
 			</Card.Content>
 		</Card.Root>
 
+		<div class="-mb-3 flex justify-end">
+			<Button variant="outline" size="sm" onclick={exportCsv}>
+				<Download />
+				Download CSV
+			</Button>
+		</div>
 		<TableViewport label="Visits by service" class="rounded-xl bg-card">
-			<table class="numeric w-full min-w-[640px] text-sm">
+			<table class="numeric w-full min-w-[720px] text-sm">
 				<caption class="sr-only">Visits by service, last {rangeLabel()}</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
 						<th scope="col" class="px-4 py-2 text-left font-medium">Service</th>
 						<th scope="col" class="px-4 py-2 text-right font-medium">Opened, signed in</th>
 						<th scope="col" class="px-4 py-2 text-right font-medium">Used, signed in</th>
+						<th
+							scope="col"
+							class="px-4 py-2 text-right font-medium"
+							title="Of the people who opened it signed in, the share who also used it"
+						>
+							Used per open
+						</th>
 						<th scope="col" class="px-4 py-2 text-right font-medium">Opened, signed out</th>
 						<th scope="col" class="px-4 py-2 text-right font-medium">Used, signed out</th>
 					</tr>
@@ -174,6 +226,9 @@
 							</th>
 							<td class="px-4 py-2 text-right">{whole(s.totals.openedSignedIn)}</td>
 							<td class="px-4 py-2 text-right">{whole(s.totals.usedSignedIn)}</td>
+							<td class="px-4 py-2 text-right">
+								{usedPerOpen(s.totals) === null ? '—' : `${usedPerOpen(s.totals)}%`}
+							</td>
 							<td class="px-4 py-2 text-right text-muted-foreground">
 								{s.isPublic ? whole(s.totals.openedAnonymous) : '—'}
 							</td>

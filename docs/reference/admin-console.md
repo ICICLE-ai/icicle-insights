@@ -9,7 +9,7 @@ lists what it shows and what each control changes.
 |---|---|
 | Sign-in screen | Shown until a token proves its holder is an administrator. A **Tapis token** box, **Sign in**, and **Clear token** once a token is held |
 | Refusal messages | *This token did not verify…* for an expired or foreign token. *…is signed in but is not an administrator of this deployment* for a valid non-admin |
-| Sidebar | **Operations**, **Accounts**, **Resources**, **Releases**, **Metrics**, **Vaults**, **Service tokens**, **Portal services**, **Organizations**, **Administrators** |
+| Sidebar | **Operations**, **Accounts**, **Resources**, **Releases**, **Metrics**, **Vaults**, **Service tokens**, **Portal services**, **Organizations**, **Administrators**, **Changes** |
 | Sidebar footer | Your username, **Token expires in …**, **Sign out** |
 | **← Public dashboard** | Returns to the public screens |
 
@@ -24,6 +24,7 @@ The token is held in memory only. Reloading the page forgets it unless TapisUI s
 | **Waiting on "metrics"** | Jobs queued and not yet picked up |
 | **In progress** | Jobs a worker is running now |
 | **Scheduler** | **Healthy**, *Stale — no recent heartbeat* after 2 hours of silence, or *Not seen yet*. Plus **Last seen** |
+| **Credentials expiring** | Platform tokens and each service's newest token that have expired or will within 14 days, soonest first, each with **Replace**. *Nothing expires in the next two weeks.* when none |
 | **Recent failures** | Collections and backups that used up their retries, newest first. *No failures recorded.* when empty |
 | **Watermarks** | Per resource and metric: the last day folded into the all-time total (**Counted through**) |
 
@@ -40,7 +41,9 @@ The token is held in memory only. Reloading the page forgets it unless TapisUI s
 ## Resources
 
 *N resources under collection.* A filter box matches name, kind or account. Columns: **Resource**,
-**Kind**, **Account**, **Cadence**, **Next collection** (*in N days* or *Not scheduled*).
+**Kind**, **Account**, **Cadence**, **Last collection**, **Next collection** (*in N days*, *Not scheduled*, or — for npm and PyPI).
+**Last collection** reads *OK 3 days ago*, *Failing since yesterday* (links to **Operations**, the cause on hover),
+*Not collected yet*, or *Not collected* for npm and PyPI.
 
 | Control | Fields or effect |
 |---|---|
@@ -65,7 +68,9 @@ under the field, for example *1 to 7 days on github*.
 
 ## Metrics
 
-*The 100 newest readings. Manual changes also adjust the matching all-time total.* Columns:
+*The 100 newest readings. Manual changes also adjust the matching all-time total.* Filter by
+resource and by metric (**Every metric**); a filter shows up to 500 matches, and **Clear filters**
+resets both. Columns:
 **Resource**, **Metric**, **Reading**, **Recorded**.
 
 | Control | Fields or effect |
@@ -104,7 +109,8 @@ A line above the table names the service whose token may post daily sign-in coun
 ## Portal services
 
 *The TapisUI services whose visits are counted.* Columns: **Name**, **Portal id**, **Resource**,
-**Signed-out visits** (*Counted* or *Refused*), **Counted since**.
+**Signed-out visits** (*Counted* or *Refused*), **Last visit** (*Today*, *Yesterday*, *N days ago*
+or *No visits yet*), **Today** (*N opened · N used*, UTC, signed in and out), **Counted since**.
 
 | Control | Fields or effect |
 |---|---|
@@ -135,5 +141,18 @@ by**, **Since**. The root administrator is marked **Root**, and you are marked *
 |---|---|
 | **Add administrator** | **Tapis username** on this deployment's tenant. Applies from their next request |
 | **Remove access** | Blocked for the root administrator: *Set by ROOT_ADMIN_USERNAME* |
+
+## Changes
+
+*The 500 newest changes administrators made, newest first. Request contents are never kept.*
+A filter box matches person, action or path. **Refresh** reloads.
+
+| Column | Shows |
+|---|---|
+| **When** | How long ago, with the date on hover |
+| **Who** | The administrator's Tapis username |
+| **Action** | *Added*, *Replaced*, *Changed* or *Removed*, and the area, such as *resources* |
+| **Path** | The API path, with the IDs of what changed |
+| **Result** | *Done*, or *Refused (409)* for a change the server turned down |
 
 #icicle-insights# #Reference# #Administrator#

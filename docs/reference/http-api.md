@@ -41,7 +41,7 @@ range may span at most 731 days.
 | GET | `/api/accounts/{id}` | Public | |
 | PATCH | `/api/accounts/{id}` | Admin | `followers` |
 | DELETE | `/api/accounts/{id}` | Admin | `409` while it has resources or a credential |
-| GET | `/api/resources` | Public | Includes Patra card details and cross-registry `links` |
+| GET | `/api/resources` | Public | Includes Patra card details, cross-registry `links`, and `lastCollectedAt` |
 | POST | `/api/resources` | Admin | `name`, `type`, `accountID`, optional `collectionIntervalDays`. Collected at once |
 | GET | `/api/resources/{id}` | Public | |
 | PATCH | `/api/resources/{id}` | Admin | `name`, `type`, `collectionIntervalDays` |
@@ -89,6 +89,7 @@ A recorded, corrected or deleted reading of a windowed type also moves its lifet
 | DELETE | `/api/admin/failures` | Admin | Permanently clear all recorded failures |
 | GET | `/api/admin/watermarks` | Admin | |
 | GET | `/api/admin/logins` | Admin | `resourceID`: the resource in `LOGIN_RESOURCE_ID`, or null |
+| GET | `/api/admin/audit` | Admin | `limit` (1–500, default 100). Administrators' writes, newest first: who, method, route, path and status. Never request bodies |
 
 ## Outside `/api`
 
@@ -109,6 +110,7 @@ Probes are not rate limited.
 |---|---|---|---|
 | POST | `/api/visits` | Anyone, from a listed origin | `service` (a portal id), `event` (`opened` or `used`, default `opened`). Signed in with a Tapis token, or signed out on a public service. `204` whether counted or not. `400` unlisted service, `401` signed out on a private service, `403` unlisted origin. Body up to 1 KB |
 | GET | `/api/portal-services` | Public | Every listed service |
+| GET | `/api/portal-services/activity` | Admin | Per service: `lastVisitDay`, `todayOpened`, `todayUsed`. Every audience, sign-in providers included |
 | POST | `/api/portal-services` | Admin | `portalID`, `name`, `resourceID`, `isPublic`. `409` when the portal id is listed |
 | POST | `/api/portal-services/import` | Admin | An array of `portalID`, `name`, `isPublic`, up to 500. Adds each id, or replaces the name and visibility of one already listed. Resource links are kept. All or none: `400` names the first bad entry, including an id given twice |
 | PUT | `/api/portal-services/{id}` | Admin | `name`, `resourceID`, `isPublic`. The portal id never changes |

@@ -23,7 +23,7 @@ is the whole count, so the newest reading is the answer. These can fall: people 
 
 **Windows.** Views and clones cover the last 14 days. Downloads and pulls cover the last 30. The
 platform reports only that window, so the number describes recent activity, not accumulation. The
-dashboard always names the window in the label, as in **Views · 14 days**. A window going down means
+dashboard always names the window, as in *Last 14 days* under a tile. A window going down means
 activity slowed, not that anything was lost.
 
 **Lifetime totals.** The **Lifetime** row shows views, clones, downloads and pulls since the
@@ -43,7 +43,7 @@ Two consequences follow:
 
 - Resources are read on different days, so a tile mixes readings of different ages. Over a 7-day
   cadence the spread is at most a week.
-- Windowed tiles add windows together. *Views · 14 days* is the sum of each repository's latest
+- Windowed tiles add windows together. **Views**, *Last 14 days*, is the sum of each repository's latest
   14-day count. It is not the views of one specific fortnight.
 
 The change figure compares the total now with the total at the start of the range. A resource added
@@ -55,8 +55,8 @@ Totals count resources. One trained model can be a Patra card, a Hugging Face mo
 repository at the same time. Each is its own resource, measured by its own platform.
 
 The metrics rarely overlap, because each platform reports different things. Patra reports
-deployments and Hugging Face reports downloads. The **Provenance** page and the **Also on** links on
-model cards show which resources are the same artifact.
+deployments and Hugging Face reports downloads. The **Also on** links on model cards, and
+**Also registered as** on a resource page, show which resources are the same artifact.
 
 ## When a figure is missing
 

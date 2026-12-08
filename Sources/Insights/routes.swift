@@ -17,6 +17,8 @@ func routes(_ app: Application) throws {
     .grouped("api")
     .grouped(RateLimiter.perAddress)
     .grouped(TapisAuthenticator(), ServiceTokenAuthenticator())
+    // After the authenticators, so it knows who is acting. It records admin writes only.
+    .grouped(AdminAuditMiddleware())
 
   try api.register(collection: AccountController())
   try api.register(collection: VaultController())

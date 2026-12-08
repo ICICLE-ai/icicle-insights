@@ -13,7 +13,8 @@
 	import LoadError from '#lib/components/load-error.svelte';
 	import PlatformDot from '#lib/components/platform-dot.svelte';
 	import { adminApi, MAX_CADENCE_DAYS } from '#lib/admin/api.ts';
-	import { collectBlockedReason } from '#lib/admin/collect.ts';
+	import { collectBlockedReason, HAS_COLLECTOR } from '#lib/admin/collect.ts';
+	import type { JobFailureInsight } from '#lib/api/types.ts';
 	import { ApiError } from '#lib/api/client.ts';
 	import type { Account, Resource, ResourceType } from '#lib/api/types.ts';
 	import { formatRelative, KIND_LABELS, kindLabel, pluralize } from '#lib/format.ts';
@@ -25,10 +26,49 @@
 	 * window (seven days for GitHub traffic, whose window is fourteen).
 	 */
 	const data = query(async () => {
-		const [resources, accounts] = await Promise.all([adminApi.resources(), adminApi.accounts()]);
+		const [resources, accounts, failures] = await Promise.all([
+			adminApi.resources(),
+			adminApi.accounts(),
+			adminApi.failures(200)
+		]);
 		const accountByID = new Map(accounts.map((a) => [a.id?.toLowerCase() ?? '', a]));
-		return { resources, accounts, accountByID };
+		// The newest failure per resource. Failures are listed newest first.
+		const failureByID = new Map<string, JobFailureInsight>();
+		for (const f of failures) {
+			const key = f.resourceID?.toLowerCase();
+			if (key && !failureByID.has(key)) failureByID.set(key, f);
+		}
+		return { resources, accounts, accountByID, failureByID };
 	});
+
+	type Status = { label: string; tone: 'good' | 'bad' | 'muted'; title?: string };
+
+	/**
+	 * Whether a resource is actually collecting, from its last success and its newest failure.
+	 *
+	 * **Next collection** alone said when a sweep would try, not whether the last try worked. A
+	 * failure newer than the last success means it is failing now; the failure stays on Operations
+	 * for the details.
+	 */
+	function statusOf(resource: Resource, platform: string | undefined): Status {
+		if (platform && HAS_COLLECTOR[platform as keyof typeof HAS_COLLECTOR] === false)
+			return {
+				label: 'Not collected',
+				tone: 'muted',
+				title: 'This platform is tracked, not collected'
+			};
+		const failure = data.data?.failureByID.get(resource.id?.toLowerCase() ?? '');
+		const last = resource.lastCollectedAt ? Date.parse(resource.lastCollectedAt) : null;
+		if (failure && (last === null || Date.parse(failure.failedAt) > last))
+			return {
+				label: `Failing since ${formatRelative(failure.failedAt)}`,
+				tone: 'bad',
+				title: failure.details
+			};
+		if (last !== null)
+			return { label: `OK ${formatRelative(resource.lastCollectedAt)}`, tone: 'good' };
+		return { label: 'Not collected yet', tone: 'muted' };
+	}
 
 	let filter = $state('');
 	const rows = $derived(
@@ -134,7 +174,7 @@
 			/>
 		</div>
 		<TableViewport label="Resources under collection" class="rounded-xl bg-card">
-			<table class="w-full min-w-[720px] text-sm">
+			<table class="w-full min-w-[900px] text-sm">
 				<caption class="sr-only">Resources under collection</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
@@ -142,6 +182,7 @@
 						<th scope="col" class="px-4 py-2 text-left font-medium">Kind</th>
 						<th scope="col" class="px-4 py-2 text-left font-medium">Account</th>
 						<th scope="col" class="px-4 py-2 text-right font-medium">Cadence</th>
+						<th scope="col" class="px-4 py-2 text-left font-medium">Last collection</th>
 						<th scope="col" class="px-4 py-2 text-right font-medium">Next collection</th>
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
@@ -149,6 +190,7 @@
 				<tbody>
 					{#each rows as resource (resource.id)}
 						{@const owner = data.data.accountByID.get(resource.accountID?.toLowerCase() ?? '')}
+						{@const status = statusOf(resource, owner?.platform)}
 						<tr class="border-t">
 							<td class="max-w-72 truncate px-4 py-2 font-medium" title={resource.name}>
 								{resource.name}
@@ -169,10 +211,24 @@
 							<td class="numeric px-4 py-2 text-right">
 								{pluralize(resource.collectionIntervalDays ?? 7, 'day')}
 							</td>
+							<td
+								class="px-4 py-2 whitespace-nowrap {status.tone === 'bad'
+									? 'text-loss'
+									: status.tone === 'muted'
+										? 'text-muted-foreground'
+										: ''}"
+								title={status.title}
+							>
+								{#if status.tone === 'bad'}<a href="/admin" class="underline underline-offset-2">
+										{status.label}
+									</a>{:else}{status.label}{/if}
+							</td>
 							<td class="px-4 py-2 text-right text-muted-foreground">
 								{resource.nextCollectionAt
 									? formatRelative(resource.nextCollectionAt)
-									: 'Not scheduled'}
+									: owner?.platform && HAS_COLLECTOR[owner.platform] === false
+										? '—'
+										: 'Not scheduled'}
 							</td>
 							<td class="px-2 py-1 text-right">
 								<RowActions
@@ -195,7 +251,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="6" class="px-4 py-10 text-center text-muted-foreground">
+							<td colspan="7" class="px-4 py-10 text-center text-muted-foreground">
 								{filter ? 'Nothing matches.' : 'No resources yet.'}
 							</td>
 						</tr>

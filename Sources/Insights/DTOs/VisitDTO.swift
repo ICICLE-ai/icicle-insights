@@ -101,3 +101,14 @@ struct VisitPoint: Content, Equatable {
   var t: String
   var counts: VisitCounts
 }
+
+/// `GET /api/portal-services/activity`: whether visits are reaching one service.
+struct PortalServiceActivity: Content {
+  var portalID: String
+  /// The latest UTC day with any visit, `YYYY-MM-DD`, or nil when none has arrived yet.
+  var lastVisitDay: String?
+  /// Opens today, UTC, across every audience.
+  var todayOpened: Int
+  /// Uses today, UTC, across every audience.
+  var todayUsed: Int
+}
