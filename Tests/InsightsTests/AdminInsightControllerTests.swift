@@ -211,4 +211,44 @@ struct AdminInsightControllerTests {
     }
   }
 
+  @Test
+  func `Admin writes are recorded without their bodies, and reads are not`() async throws {
+    try await withInsightsApp { app in
+      try await app.testing().test(
+        .POST, "api/accounts", headers: app.adminAuth,
+        beforeRequest: { req in
+          try req.content.encode(Account.Create(name: "icicle-ai", platform: .github))
+        },
+      )
+      // Refused changes count too: the record answers "who tried".
+      try await app.testing().test(
+        .POST, "api/accounts", headers: app.adminAuth,
+        beforeRequest: { req in try req.content.encode(["name": "missing-platform"]) },
+      )
+      // Not an admin, or only reading: nothing to record.
+      try await app.testing().test(
+        .POST, "api/accounts", headers: app.userAuth,
+        beforeRequest: { req in
+          try req.content.encode(Account.Create(name: "intruder", platform: .github))
+        },
+      )
+      try await app.testing().test(.GET, "api/accounts", headers: app.adminAuth)
+
+      try await app.testing().test(
+        .GET, "api/admin/audit", headers: app.adminAuth,
+        afterResponse: { res async throws in
+          #expect(res.status == .ok)
+          let events = try res.content.decode([AdminAuditEvent.Public].self)
+          #expect(events.count == 2)
+          #expect(events.allSatisfy { $0.actor == app.rootAdmin && $0.route == "/api/accounts" })
+          #expect(events.contains { (200..<300).contains($0.status) })
+          #expect(events.contains { (400..<500).contains($0.status) })
+        },
+      )
+      try await app.testing().test(
+        .GET, "api/admin/audit", headers: app.userAuth,
+        afterResponse: { res async throws in #expect(res.status == .forbidden) },
+      )
+    }
+  }
 }
