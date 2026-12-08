@@ -113,7 +113,8 @@
 					byDate.set(p.t, row);
 				}
 		downloadCsv(
-			`${name}-${from}-to-${to}.csv`,
+			// Hugging Face names hold a slash; keep the file name to plain characters.
+			`${name.replace(/[^\w.-]+/g, '-')}-${from}-to-${to}.csv`,
 			['Date', ...all.map((s) => metricLabel(s.type))],
 			[...byDate]
 				.sort(([a], [b]) => a.localeCompare(b))

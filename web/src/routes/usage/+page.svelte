@@ -76,9 +76,11 @@
 	 * Uses per open, signed in, as a whole percentage. Blank for a service that has never posted
 	 * `used`: most only report opens, and 0% would read as nobody using them.
 	 */
+	// Opens and uses are counted apart, so a service that posts a use without an open could pass
+	// 100%. A share of opens cannot, so it stops there.
 	const usedPerOpen = (t: VisitCounts): number | null =>
 		t.usedSignedIn > 0 && t.openedSignedIn > 0
-			? Math.round((t.usedSignedIn / t.openedSignedIn) * 100)
+			? Math.min(100, Math.round((t.usedSignedIn / t.openedSignedIn) * 100))
 			: null;
 
 	function exportCsv() {
@@ -126,7 +128,7 @@
 		<Skeleton class="h-[420px] rounded-xl" />
 	{:else if data.data.services.length === 0}
 		<div class="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">
-			Usage appears here once the portal starts reporting which services people open.
+			Usage appears here once an administrator lists the portal's services.
 		</div>
 	{:else}
 		<Card.Root class={data.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>

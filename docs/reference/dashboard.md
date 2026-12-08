@@ -99,9 +99,9 @@ Release dates are recorded to the month.
 | **Signed in** or **Signed out** | Verified Tapis users, or signed-out visits to public pages. Signed out is not verified and is never added to signed in |
 | **Total · Daily · Weekly · Monthly** | A running total over the range, or counts per day, ISO week or month. Default **Total** |
 | Chart | The six largest services get a line each. The rest share **Everything else** |
-| Table | Every listed service, with its four totals over the range and **Used per open**: the signed-in uses as a share of opens. — for a service that never reports a use. Signed-out columns show — for private services |
+| Table | Every listed service, with its four totals over the range and **Used per open**: the signed-in uses as a share of opens, at most 100%. — for a service that never reports a use. Signed-out columns show — for private services |
 | **Download CSV** | The table as a spreadsheet file, named for the range |
-| Before any service is listed | *Usage appears here once the portal starts reporting which services people open.* |
+| Before any service is listed | *Usage appears here once an administrator lists the portal's services.* |
 | **Sign-ins** | How people sign in to the portal, once Tapis has reported a day. **By kind** (**TACC**, **Institution**, **Globus ID**) or **By source**, shown as **Total · Daily · Weekly · Monthly**. By source, the five largest sources get a line each. Sources and kinds under five people a day count as *Other*. Google, GitHub and ORCID sign-ins are left out |
 | **Organizations** | Signed-in visits by the organization of each account. **All services** or one service, and **Opened** or **Used** |
 | **By type** | A bar per type, plus **Not classified yet**. TACC-issued accounts show as **Texas Advanced Computing Center**, typed Academia |

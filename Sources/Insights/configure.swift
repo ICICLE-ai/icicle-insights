@@ -167,6 +167,7 @@ func configure(_ app: Application) async throws {
   app.migrations.add(ServiceVisits())
   app.migrations.add(VisitOrganizations())
   app.migrations.add(AdminAuditEvents())
+  app.migrations.add(AdminAuditIndex())
   app.migrations.add(PortalLogins())
 
   // Development-only seed data so the dashboard has something to render. Only ever

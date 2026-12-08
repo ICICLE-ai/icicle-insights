@@ -32,11 +32,11 @@
 			adminApi.failures(200)
 		]);
 		const accountByID = new Map(accounts.map((a) => [a.id?.toLowerCase() ?? '', a]));
-		// The newest failure per resource. Failures are listed newest first.
-		const failureByID = new Map<string, JobFailureInsight>();
+		// Every failure per resource, newest first as the server lists them.
+		const failureByID = new Map<string, JobFailureInsight[]>();
 		for (const f of failures) {
 			const key = f.resourceID?.toLowerCase();
-			if (key && !failureByID.has(key)) failureByID.set(key, f);
+			if (key) failureByID.set(key, [...(failureByID.get(key) ?? []), f]);
 		}
 		return { resources, accounts, accountByID, failureByID };
 	});
@@ -49,6 +49,10 @@
 	 * **Next collection** alone said when a sweep would try, not whether the last try worked. A
 	 * failure newer than the last success means it is failing now; the failure stays on Operations
 	 * for the details.
+	 *
+	 * "Failing since" dates from the oldest failure after the last success, not the newest: a
+	 * GitHub resource failing for ten days must not read "2 hours ago" when its 14-day traffic
+	 * window is nearly gone. The hover text is the newest failure's details.
 	 */
 	function statusOf(resource: Resource, platform: string | undefined): Status {
 		if (platform && HAS_COLLECTOR[platform as keyof typeof HAS_COLLECTOR] === false)
@@ -57,13 +61,15 @@
 				tone: 'muted',
 				title: 'This platform is tracked, not collected'
 			};
-		const failure = data.data?.failureByID.get(resource.id?.toLowerCase() ?? '');
 		const last = resource.lastCollectedAt ? Date.parse(resource.lastCollectedAt) : null;
-		if (failure && (last === null || Date.parse(failure.failedAt) > last))
+		const failing = (data.data?.failureByID.get(resource.id?.toLowerCase() ?? '') ?? []).filter(
+			(f) => last === null || Date.parse(f.failedAt) > last
+		);
+		if (failing.length > 0)
 			return {
-				label: `Failing since ${formatRelative(failure.failedAt)}`,
+				label: `Failing since ${formatRelative(failing[failing.length - 1].failedAt)}`,
 				tone: 'bad',
-				title: failure.details
+				title: failing[0].details
 			};
 		if (last !== null)
 			return { label: `OK ${formatRelative(resource.lastCollectedAt)}`, tone: 'good' };
