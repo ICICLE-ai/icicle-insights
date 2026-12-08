@@ -38,6 +38,18 @@ who knows they work there. So the read folds any source with fewer than five peo
 A source can be named on a busy day and folded on a quiet one. Its line then drops on the quiet
 day while *Other* rises by the same amount. The total stays right.
 
+The rule applies to each resource's row. With every resource shown together, a source with three
+people on each of two resources is folded both times, though six people used it.
+
+Google, GitHub and ORCID sign-ins are stored but never read back. They are left out before any
+folding, so they do not swell *Other* either.
+
+## Only the portal may post
+
+A service token names one resource, and the same kind of token posts metrics. So the scope alone
+would let any service's token write sign-ins, and put any text on the public chart.
+`LOGIN_RESOURCE_ID` names the one resource that takes them. Unset, none does.
+
 ## People are counted per source
 
 `uniqueUsers` is distinct people within one source on one day. Adding two sources together counts

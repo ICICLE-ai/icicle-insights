@@ -20,12 +20,13 @@ struct LoginControllerTests {
     .init(kind: kind, name: name, logins: logins, uniqueUsers: uniqueUsers)
   }
 
-  /// A service resource and a webhook token scoped to it.
+  /// The portal's service resource, named as `LOGIN_RESOURCE_ID`, and a webhook token for it.
   private func portal(on app: Application) async throws -> (UUID, String) {
     let account = try await makeAccount(on: app.db)
     let resource = try await makeResource(
       on: app.db, accountID: try account.requireID(), name: "portal", type: .service)
     let resourceID = try resource.requireID()
+    app.loginResourceID = resourceID
     return (resourceID, try await issueWebhookToken(on: app, resourceID: resourceID).token)
   }
 
@@ -125,6 +126,36 @@ struct LoginControllerTests {
   }
 
   @Test
+  func `Another service's own token cannot post sign-ins`() async throws {
+    try await withInsightsApp { app in
+      _ = try await portal(on: app)
+      let account = try await makeAccount(on: app.db, name: "team")
+      let service = try await makeResource(
+        on: app.db, accountID: try account.requireID(), name: "team", type: .service)
+      let serviceID = try service.requireID()
+      // A token for its own resource passes the scope check: only LOGIN_RESOURCE_ID stops it.
+      let token = try await issueWebhookToken(on: app, resourceID: serviceID).token
+
+      try await post(
+        .init(day: day(1), sources: [count(.institution, "Anything at all", 99_999, 99_999)]),
+        to: serviceID, token: token, on: app, expect: .forbidden)
+      #expect(try await LoginDay.query(on: app.db).count() == 0)
+    }
+  }
+
+  @Test
+  func `A name too long for the database is a 400, not a retry`() async throws {
+    try await withInsightsApp { app in
+      let (resourceID, token) = try await portal(on: app)
+      // 150 characters as a reader counts them, 300 code points as PostgreSQL does.
+      let name = String(repeating: "e\u{0301}", count: 150)
+      try await post(
+        .init(day: day(1), sources: [count(.institution, name, 5, 5)]),
+        to: resourceID, token: token, on: app, expect: .badRequest)
+    }
+  }
+
+  @Test
   func `Only a service resource takes sign-ins`() async throws {
     try await withInsightsApp { app in
       let account = try await makeAccount(on: app.db)
@@ -166,6 +197,10 @@ struct LoginControllerTests {
     LoginDayReport(
       day: "2026-01-01", sources: [.init(kind: .institution, name: "  ", logins: 1, uniqueUsers: 1)]
     ),
+    // More sign-ins than any real day, enough to overflow a sum.
+    LoginDayReport(
+      day: "2026-01-01",
+      sources: [.init(kind: .tacc, name: "TACC", logins: Int.max / 2, uniqueUsers: 1)]),
   ])
   func `Validation refuses reports that break the rules`(report: LoginDayReport) throws {
     #expect(throws: Abort.self) {
@@ -208,7 +243,9 @@ struct LoginControllerTests {
   }
 
   @Test
-  func `By source, small sources fold into other`() async throws {
+  func `By source, small sources fold into other, and sign-in providers are left out`()
+    async throws
+  {
     try await withInsightsApp { app in
       let (resourceID, token) = try await portal(on: app)
       try await post(
@@ -228,7 +265,8 @@ struct LoginControllerTests {
           let series = try res.content.decode(LoginSeries.self)
           #expect(series.groups.map(\.key) == ["tacc:TACC", "other"])
           let other = try #require(series.groups.last)
-          #expect(other.logins == 8)
+          // Tiny College's 2. ORCID's 6 are left out, not folded in.
+          #expect(other.logins == 2)
           #expect(other.kind == nil)
           #expect(other.name.isEmpty)
           // Neither small source's name reaches the response.

@@ -57,6 +57,7 @@ one process only, and the processes then disagree.
 | Variable | Default | Meaning |
 |---|---|---|
 | `CORS_ORIGINS` | unset, no CORS | Comma-separated browser origins allowed to call the API from another site |
+| `LOGIN_RESOURCE_ID` | unset | The portal's resource ID, the only resource that takes `POST /api/resources/{id}/logins`. Unset, every post is refused. A value that is not a UUID stops the boot |
 | `VISIT_ORIGINS` | unset | Comma-separated sites allowed to post `/api/visits`, such as `https://icicleai.tapis.io`. Each is also allowed through CORS. The dashboard's own origin is always accepted |
 | `FRAME_ANCESTORS` | unset, framing denied | Comma-separated origins allowed to frame the dashboard, such as `https://icicleai.tapis.io` |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Requests per minute per client address on `/api` |

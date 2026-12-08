@@ -11,13 +11,14 @@
 	/**
 	 * Daily portal sign-ins for one service resource, split by how people signed in.
 	 *
-	 * By kind the four lines are TACC accounts, institutions, Globus ID and social accounts. By
-	 * source the five largest named sources get a line each and the rest share one. The server has
+	 * By kind the three lines are TACC accounts, institutions and Globus ID. By source the five
+	 * largest named sources get a line each and the rest share one. The server has
 	 * already folded any source with fewer than five people that day into *Other*, so no name here
 	 * can point at one person.
 	 *
-	 * Google, GitHub and ORCID sign-ins are left out, as they are on Usage: those options are going
-	 * away and name no institution.
+	 * Google, GitHub and ORCID sign-ins are left out by the server, as they are on Usage: those
+	 * options are going away and name no institution. Leaving them out there keeps them out of
+	 * *Other* as well.
 	 */
 	let {
 		resourceID,
@@ -39,6 +40,7 @@
 		tacc: 'TACC',
 		institution: 'Institution',
 		globus_id: 'Globus ID',
+		// The server leaves these out; the label only keeps the record complete.
 		social: 'Google, GitHub or ORCID'
 	};
 	const KIND_ORDER: LoginSourceKind[] = ['tacc', 'institution', 'globus_id'];
@@ -55,8 +57,7 @@
 				? KIND_LABELS[group.kind]
 				: group.name;
 
-	/** Every group but the social sign-ins being retired. */
-	const groups = $derived((data.data?.groups ?? []).filter((g) => g.kind !== 'social'));
+	const groups = $derived(data.data?.groups ?? []);
 
 	/** Groups as chart lines: kinds in a fixed order, sources largest first with a shared tail. */
 	const lines = $derived.by((): TrendSeries[] => {

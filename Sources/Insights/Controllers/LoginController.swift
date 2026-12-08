@@ -20,8 +20,12 @@ struct LoginController: RouteCollection {
   /// and only those used that day are sent.
   static let maxSources = 1000
 
-  /// Longest source name accepted, in characters. The database checks the same bound.
+  /// Longest source name accepted, in code points, as the database's check counts them.
   static let maxNameLength = 200
+
+  /// Most sign-ins one source may report for a day. Far above any real day, and low enough that
+  /// adding a day's sources, or two years of days, can never overflow.
+  static let maxLogins = 10_000_000
 
   /// Oldest day accepted, in days before today. Matches the widest range the read serves, which
   /// is also what the one-time backfill sends.
@@ -91,10 +95,17 @@ struct LoginController: RouteCollection {
     guard resource.type == .service else {
       throw Abort(.badRequest, reason: "Sign-ins can only be recorded for a service resource.")
     }
+    // A resource-scoped token is issued for metrics too, so the scope alone would let any
+    // service's token write sign-ins and put any text on the public chart. Only the resource
+    // named in `LOGIN_RESOURCE_ID`, the portal's, takes them.
+    guard resourceID == req.application.loginResourceID else {
+      throw Abort(.forbidden, reason: "This resource does not take sign-ins.")
+    }
 
     // Two posts for the same new source or day can race. The loser hits a unique key, and a 409
-    // tells Tapis to retry, which then succeeds against the winner's rows.
-    try await conflictOnConstraintFailure("Another post for this day is in progress. Retry.") {
+    // tells Tapis to retry, which then succeeds against the winner's rows. Only a unique key:
+    // any other constraint failure would fail the same way on every retry.
+    try await conflictOnUniqueViolation("Another post for this day is in progress. Retry.") {
       try await req.db.transaction { tx in
         let sourceIDs = try await Self.sourceIDs(for: counts, on: tx)
 
@@ -154,7 +165,9 @@ struct LoginController: RouteCollection {
     var seen = Set<String>()
     let counts = try report.sources.map { source in
       let name = try requireNonBlank(source.name, "name")
-      guard name.count <= maxNameLength else {
+      // Scalars, not `count`: PostgreSQL's length() counts code points, and a name with
+      // combining accents passed `count` and then broke the check constraint.
+      guard name.unicodeScalars.count <= maxNameLength else {
         throw Abort(.badRequest, reason: "'name' must be at most \(maxNameLength) characters.")
       }
       guard seen.insert(key(source.kind, name)).inserted else {
@@ -163,6 +176,9 @@ struct LoginController: RouteCollection {
       }
       guard source.logins >= 1 else {
         throw Abort(.badRequest, reason: "'logins' must be at least 1. Leave out unused sources.")
+      }
+      guard source.logins <= maxLogins else {
+        throw Abort(.badRequest, reason: "'logins' must be at most \(maxLogins).")
       }
       guard (1...source.logins).contains(source.uniqueUsers) else {
         throw Abort(.badRequest, reason: "'uniqueUsers' must be from 1 to 'logins'.")
@@ -214,6 +230,9 @@ struct LoginController: RouteCollection {
   @Sendable
   /// Daily sign-ins over a range, one line per kind or per named source.
   ///
+  /// Google, GitHub and ORCID sign-ins are stored but left out, as everywhere visits are read.
+  /// Filtering here rather than in the dashboard keeps them out of `other` too.
+  ///
   /// Every group gets a point on every reported day, zero where it had nothing, so a chart can
   /// tell a quiet day from a day Tapis never sent: the latter has no point at all.
   func series(req: Request) async throws -> LoginSeries {
@@ -262,6 +281,7 @@ struct LoginController: RouteCollection {
       JOIN login_sources s ON s.id = d.source_id
       JOIN resources r ON r.id = d.resource_id AND r.deleted_at IS NULL
       WHERE d.day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date\(resourceFilter)
+        AND s.kind <> \(bind: LoginSourceKind.social.rawValue)
       GROUP BY 1, 2, 3, 4
       """
     ).all(decoding: Row.self)
@@ -302,5 +322,17 @@ struct LoginController: RouteCollection {
       if a.logins != b.logins { return a.logins > b.logins }
       return a.key < b.key
     }
+  }
+}
+
+extension Application {
+  private struct LoginResourceIDKey: StorageKey {
+    typealias Value = UUID
+  }
+
+  /// The one resource that takes sign-in counts, from `LOGIN_RESOURCE_ID`. Unset, none does.
+  var loginResourceID: UUID? {
+    get { storage[LoginResourceIDKey.self] }
+    set { storage[LoginResourceIDKey.self] = newValue }
   }
 }

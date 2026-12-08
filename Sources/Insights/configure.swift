@@ -36,6 +36,14 @@ func configure(_ app: Application) async throws {
   // The visits beacon is posted from the portal's own pages, so its origins must also pass CORS.
   // One list for both, so the two can never disagree about whether the portal may post.
   app.visitOrigins = originsFromEnvironment("VISIT_ORIGINS")
+  // The portal's resource, the only one whose token may post sign-in counts. A typo fails the
+  // boot rather than leaving the webhook quietly refusing every post.
+  if let value = Environment.get("LOGIN_RESOURCE_ID"), !value.isEmpty {
+    guard let id = UUID(uuidString: value) else {
+      throw ConfigError.unsupported(name: "LOGIN_RESOURCE_ID", value: value)
+    }
+    app.loginResourceID = id
+  }
   let corsOrigins = Array(Set(originsFromEnvironment("CORS_ORIGINS") + app.visitOrigins)).sorted()
   if let cors = corsMiddleware(origins: corsOrigins) {
     app.middleware.use(cors, at: .beginning)
