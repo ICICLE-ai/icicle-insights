@@ -182,4 +182,92 @@ struct VisitControllerTests {
       )
     }
   }
+
+  @Test
+  func `An import adds and renames services by portal id, keeping resource links`() async throws {
+    try await withVisitsApp { app in
+      let account = try await makeAccount(on: app.db)
+      let resource = try await makeResource(on: app.db, accountID: try account.requireID())
+      let labeler = PortalService(
+        portalID: "smart-labeler", name: "Old name", resourceID: try resource.requireID(),
+        isPublic: false)
+      try await labeler.create(on: app.db)
+      // Read back, not taken from `labeler`: PostgreSQL keeps microseconds, and on Linux the
+      // in-memory `Date` is finer, so the two never compare equal.
+      let createdAt = try #require(
+        try await PortalService.find(labeler.requireID(), on: app.db)?.createdAt)
+
+      let list: [PortalService.ImportEntry] = [
+        .init(portalID: "smart-labeler", name: "Smart Labeler", isPublic: false),
+        .init(portalID: "training-catalog", name: "Training Catalog", isPublic: true),
+      ]
+      try await app.testing().test(
+        .POST, "api/portal-services/import", headers: app.userAuth,
+        beforeRequest: { req in try req.content.encode(list) },
+        afterResponse: { res async throws in #expect(res.status == .forbidden) },
+      )
+      try await app.testing().test(
+        .POST, "api/portal-services/import", headers: app.adminAuth,
+        beforeRequest: { req in try req.content.encode(list) },
+        afterResponse: { res async throws in
+          #expect(try res.content.decode(PortalServiceImport.self).imported == 2)
+        },
+      )
+
+      let stored = try await PortalService.query(on: app.db).sort(\.$portalID).all()
+      #expect(stored.map(\.portalID) == ["smart-labeler", "training-catalog"])
+      #expect(stored.map(\.name) == ["Smart Labeler", "Training Catalog"])
+      #expect(stored.first?.$resource.id == (try resource.requireID()))
+      #expect(stored.first?.createdAt == createdAt)
+      #expect(stored.last?.isPublic == true)
+    }
+  }
+
+  /// A name of 150 letters, each with a combining accent: 150 characters, 300 code points.
+  static let accentedName = String(repeating: "e\u{0301}", count: 150)
+
+  @Test(arguments: [
+    ("Smart Labeler", "Smart Labeler", "Entry 2: 'portalID' must be"),
+    ("feast", "FEAST again", "Entry 2: 'feast' is also entry 1."),
+    (
+      "smart-labeler", VisitControllerTests.accentedName,
+      "Entry 2: 'name' must be at most 200 characters."
+    ),
+  ])
+  func `An import with a bad entry names it and changes nothing`(
+    portalID: String, name: String, reason: String
+  ) async throws {
+    try await withVisitsApp { app in
+      let list: [PortalService.ImportEntry] = [
+        .init(portalID: "feast", name: "FEAST", isPublic: false),
+        .init(portalID: portalID, name: name, isPublic: false),
+      ]
+      try await app.testing().test(
+        .POST, "api/portal-services/import", headers: app.adminAuth,
+        beforeRequest: { req in try req.content.encode(list) },
+        afterResponse: { res async throws in
+          #expect(res.status == .badRequest)
+          #expect(res.body.string.contains(reason))
+        },
+      )
+      #expect(try await PortalService.query(on: app.db).count() == 0)
+    }
+  }
+
+  @Test
+  func `Adding a service with a name over the limit is a 400, not a conflict`() async throws {
+    try await withVisitsApp { app in
+      try await app.testing().test(
+        .POST, "api/portal-services", headers: app.adminAuth,
+        beforeRequest: { req in
+          try req.content.encode(
+            PortalService.Write(portalID: "feast", name: Self.accentedName, isPublic: false))
+        },
+        afterResponse: { res async throws in
+          #expect(res.status == .badRequest)
+          #expect(res.body.string.contains("at most 200 characters"))
+        },
+      )
+    }
+  }
 }
