@@ -32,6 +32,10 @@
 		height = 260
 	}: { series: TrendSeries[]; label: string; height?: number } = $props();
 
+	// Gradient ids are page-global, and a page can hold several charts.
+	const uid = $props.id();
+	const gradientID = `trend-${uid}`;
+
 	let width = $state(640);
 	let hover = $state<number | null>(null);
 	let showTable = $state(false);
@@ -193,9 +197,22 @@
 							classes={{ tickLabel: 'fill-muted-foreground text-[11px]' }}
 						/>
 
+						<!-- One line on its own gets a wash that fades toward the axis: it gives the
+							area weight without hiding the gridlines. Several lines stay bare, since
+							stacked washes would muddy each other. -->
+						{#if single}
+							<defs>
+								{#each drawn as s (s.key)}
+									<linearGradient id="{gradientID}-{s.key}" x1="0" y1="0" x2="0" y2="1">
+										<stop offset="0%" stop-color={s.color} stop-opacity="0.32" />
+										<stop offset="100%" stop-color={s.color} stop-opacity="0.02" />
+									</linearGradient>
+								{/each}
+							</defs>
+						{/if}
 						{#each drawn as s (s.key)}
 							{#if single}
-								<Area data={rows(s)} y0={() => 0} fill={s.color} fillOpacity={0.1} />
+								<Area data={rows(s)} y0={() => 0} fill="url(#{gradientID}-{s.key})" />
 							{/if}
 							<Spline
 								data={rows(s)}

@@ -40,7 +40,7 @@
 				<span class="truncate">{kindPlural(kind)}</span>
 				<span class="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
 					<span
-						class="block h-full rounded-full bg-foreground/55"
+						class="block h-full rounded-full bg-linear-to-r from-aggregate/60 to-aggregate"
 						style="width:{(count / max) * 100}%"
 					></span>
 				</span>
