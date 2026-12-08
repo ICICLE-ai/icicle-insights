@@ -23,8 +23,8 @@ The grid of tiles shows one figure per metric: Stars, Forks, Watchers, Views, Cl
 and Deployments. Each tile adds up the newest reading of every resource in view. The small line under
 the number is its history.
 
-Some labels name a window, like **Views · 14 days**. That figure counts only the last 14 days. It
-goes up and down, and it is not a running total.
+Under each number is the period it covers. *Total now* is a running total, such as stars. *Last 14
+days* counts only those days, so it goes up and down. A total's change is a count, such as *+51*.
 
 Below the tiles, the **Lifetime** row shows running totals: views, clones, downloads and pulls since
 tracking began.
@@ -33,7 +33,7 @@ tracking began.
 
 ## 2. Change what the chart shows
 
-1. Click the **Views · 14 days** tile. It gets a border, and the large chart below switches to views.
+1. Click the **Views** tile. It gets a border, and the large chart below switches to views.
    The address bar now ends in `?metric=views`.
 2. Hover over the chart. A tooltip gives the date and the value.
 3. Click **Show data table** under the chart. The same numbers appear as rows, one per day.
@@ -71,12 +71,6 @@ You can also jump straight to a resource: open the platform picker and type part
 3. Switch to **Datasets** at the top right.
 4. A card that says **Also on** is published on more than one registry. Click the platform name to
    jump to that copy.
-
-## 6. See where things are published
-
-Click **Provenance**. Each card is one artifact that appears on more than one registry. The top
-line is the Patra card. **Also registered as** lists its copies elsewhere, such as Hugging Face.
-**Show every link as a table** lists the same links as rows.
 
 ## What you learned
 

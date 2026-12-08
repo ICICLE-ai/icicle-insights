@@ -10,13 +10,13 @@ Present on every public screen.
 | Control | What it does |
 |---|---|
 | **ICICLE Insights** | Returns to the overview |
-| Platform picker (**All platforms**) | Limits every screen to one platform. The search box also finds resources by name; choosing one opens its page |
+| Platform picker (**All platforms**) | Limits every screen to one platform. npm and PyPI are not offered, because they are not collected. The search box also finds resources by name; choosing one opens its page. Hidden on **Usage** |
 | **30d · 90d · 6m · 1y** | Sets the date range: 30, 90, 182 or 365 days ending today. Default **90d** |
 | Moon or sun button | Switches between light and dark themes |
 | **Admin**, or your username | Opens the admin console. Shows your username once you are signed in |
 
 The navigation under the header links **Overview**, **Models**, **Resources**, **Releases**,
-**Usage** and **Provenance**.
+and **Usage**. An old `/provenance` link opens **Models**.
 
 ## URL parameters
 
@@ -25,7 +25,7 @@ Every filter lives in the address, so a view can be bookmarked or shared.
 | Parameter | Screens | Values | Default |
 |---|---|---|---|
 | `range` | All | `30d`, `90d`, `6m`, `1y` | `90d` (omitted from the URL) |
-| `platform` | Every screen except a resource page | `github`, `huggingface`, `patra`, `ghcr`, `npm`, `pypi` | All platforms |
+| `platform` | Every screen except a resource page and **Usage** | `github`, `huggingface`, `patra`, `ghcr` | All platforms |
 | `metric` | Overview | A metric id, such as `stars` or `views` | `stars` |
 | `kind` | Resources | `container`, `dataset`, `model`, `package`, `repository` | All |
 | `kind` | Models | `dataset` | Models |
@@ -40,7 +40,7 @@ Metric ids are listed in [Metrics](metrics.md).
 | Part | Contents |
 |---|---|
 | Title line | Platform in view, resource count, range and its dates |
-| Tiles | One per metric with data in view: the sum of each resource's newest reading, with a sparkline. Under **All platforms** each tile names its platform. Click a tile to chart that metric |
+| Tiles | One per metric with data in view: the sum of each resource's newest reading, with a sparkline. Under the value, the period it covers: *Total now* or *Last 14 days* or *Last 30 days*. A total's change is a count, such as *+51*. A window's change is a percentage. Under **All platforms** each tile names its platform. Hover **Deployments** for what it counts. Click a tile to chart that metric |
 | **Lifetime** | Running totals for views, clones, downloads and pulls, each named by platform under **All platforms**. A message appears when only these totals exist for the range |
 | Chart | The selected metric over the range, split by platform. Hover for values. **Show data table** lists them |
 | **Catalog** | Resources in view counted by kind and by platform |
@@ -77,7 +77,8 @@ record says *A model on Hugging Face.*
 | Heading | Name, platform, kind, owner, **Open on platform** |
 | Schedule | **Collected every**, **Next collection**, **Tracked since** |
 | Tiles and **Lifetime** | This resource's figures |
-| Charts | One per metric, each with **Show data table** |
+| Charts | One per metric that changed in the range, each with **Show data table**. Metrics that held one value are listed in a line, *Unchanged in the last 90 days: Forks (1)* |
+| **Download CSV** | Every charted metric over the range, a row per reading date and a column per metric |
 | **Releases** | Versions and their month |
 | **Also registered as** | The same artifact on other registries, as recorded by Patra |
 
@@ -98,19 +99,14 @@ Release dates are recorded to the month.
 | **Signed in** or **Signed out** | Verified Tapis users, or signed-out visits to public pages. Signed out is not verified and is never added to signed in |
 | **Total · Daily · Weekly · Monthly** | A running total over the range, or counts per day, ISO week or month. Default **Total** |
 | Chart | The six largest services get a line each. The rest share **Everything else** |
-| Table | Every listed service, with its four totals over the range. Signed-out columns show — for private services |
+| Table | Every listed service, with its four totals over the range and **Used per open**: the signed-in uses as a share of opens. — for a service that never reports a use. Signed-out columns show — for private services |
+| **Download CSV** | The table as a spreadsheet file, named for the range |
+| Before any service is listed | *Usage appears here once the portal starts reporting which services people open.* |
 | **Organizations** | Signed-in visits by the organization of each account. **All services** or one service, and **Opened** or **Used** |
 | **By type** | A bar per type, plus **Not classified yet**. TACC-issued accounts show as **Texas Advanced Computing Center**, typed Academia |
 | Organizations table | **Organization**, **Type**, **Opened**, **Used**, and **Top services** when showing all services |
 | **Other organizations** | Each day on which fewer than 5 people from an organization opened or used a service, merged. Administrators see each organization in full |
 
 Each visitor counts once per service a day, so totals are user-days, not distinct people.
-
-## Provenance (`/provenance`)
-
-| Part | Contents |
-|---|---|
-| Cards | One per artifact on more than one registry. The Patra record first, then **Also registered as** |
-| **Show every link as a table** | Each recorded link: **Recorded by** and **Names** |
 
 #icicle-insights# #Reference# #Reader#

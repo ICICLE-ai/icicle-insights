@@ -27,6 +27,11 @@ interface MetricInfo {
 	 * a metric a second platform starts reporting must lose its entry here.
 	 */
 	platform?: Platform;
+	/**
+	 * What one unit is, for a metric whose name does not say. Shown as the tile's tooltip, so a
+	 * reader who has never used the platform can still read the number.
+	 */
+	description?: string;
 }
 
 export const METRICS: Record<MetricType, MetricInfo> = {
@@ -34,7 +39,13 @@ export const METRICS: Record<MetricType, MetricInfo> = {
 	forks: { label: 'Forks', short: 'Forks', kind: 'gauge', platform: 'github' },
 	subscribers: { label: 'Watchers', short: 'Watchers', kind: 'gauge', platform: 'github' },
 	likes: { label: 'Likes', short: 'Likes', kind: 'gauge', platform: 'huggingface' },
-	deployments: { label: 'Deployments', short: 'Deployments', kind: 'gauge', platform: 'patra' },
+	deployments: {
+		label: 'Deployments',
+		short: 'Deployments',
+		kind: 'gauge',
+		platform: 'patra',
+		description: 'Times a model was recorded as deployed in Patra, for example to an edge device'
+	},
 	views: {
 		label: 'Views · 14 days',
 		short: 'Views',
@@ -110,6 +121,27 @@ export const METRIC_ORDER: readonly MetricType[] = [
 ];
 
 export const metricLabel = (type: string): string => METRICS[type as MetricType]?.label ?? type;
+export const metricShort = (type: string): string => METRICS[type as MetricType]?.short ?? type;
+export const metricDescription = (type: string): string | undefined =>
+	METRICS[type as MetricType]?.description;
+
+/**
+ * What period a tile's number covers, in a few words: "Last 14 days" for a rolling window,
+ * "All time" for a lifetime total, "Total now" for a figure the platform reports whole.
+ *
+ * The overview mixes these under one date range, and a bare "Views" beside "Stars" read as the
+ * same kind of number.
+ */
+export function metricPeriod(type: string): string {
+	const info = METRICS[type as MetricType];
+	if (!info) return '';
+	if (info.kind === 'lifetime') return 'All time';
+	if (info.kind === 'window') {
+		const days = info.label.match(/(\d+) days/)?.[1];
+		return days ? `Last ${days} days` : 'Recent';
+	}
+	return 'Total now';
+}
 export const metricKind = (type: string): MetricKind =>
 	METRICS[type as MetricType]?.kind ?? 'gauge';
 export const metricPlatform = (type: string): Platform | undefined =>

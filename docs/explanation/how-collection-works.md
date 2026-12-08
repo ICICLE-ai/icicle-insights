@@ -74,8 +74,8 @@ Patra card is one version of a model. Deployments are then counted per resource,
 cards.
 
 A card can say where the artifact also lives, such as a Hugging Face repository. When that location
-matches a resource Insights already tracks, the two are linked. The Provenance page is built from
-those links.
+matches a resource Insights already tracks, the two are linked. Model cards and resource pages
+show those links.
 
 ## GHCR is read from its web page
 
