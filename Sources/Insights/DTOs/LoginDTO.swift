@@ -74,3 +74,9 @@ struct LoginPoint: Content, Equatable {
   /// counted in both, so a group's figure can exceed the people behind it.
   var uniqueUsers: Int
 }
+
+/// `GET /api/admin/logins`: where sign-in counts may be posted.
+struct LoginSettings: Content {
+  /// The resource from `LOGIN_RESOURCE_ID`, or nil when it is unset and every post is refused.
+  var resourceID: UUID?
+}

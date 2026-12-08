@@ -24,9 +24,22 @@
 	 * once, in the mint response; the server stores only its ID, so it is shown here a single time.
 	 */
 	const data = query(async () => {
-		const [tokens, resources] = await Promise.all([adminApi.serviceTokens(), adminApi.resources()]);
+		const [tokens, resources, logins] = await Promise.all([
+			adminApi.serviceTokens(),
+			adminApi.resources(),
+			adminApi.loginSettings()
+		]);
 		const names = new Map(resources.map((r) => [r.id?.toLowerCase() ?? '', r.name ?? '']));
-		return { tokens, services: resources.filter((r) => r.type === 'service'), names };
+		return {
+			tokens,
+			services: resources.filter((r) => r.type === 'service'),
+			names,
+			// Which service's token may post sign-ins. Any other is refused with 403, which looked
+			// like a broken token until this was shown here.
+			signInResource: logins.resourceID
+				? (names.get(logins.resourceID.toLowerCase()) ?? 'an unknown resource')
+				: null
+		};
 	});
 
 	const tokenStatus = (token: ServiceToken): 'revoked' | 'expired' | 'active' =>
@@ -94,6 +107,18 @@
 				one under Resources first.
 			</p>
 		{/if}
+		<p class="text-sm text-muted-foreground">
+			{#if data.data.signInResource}
+				Daily sign-in counts are accepted only with a token for <span
+					class="font-medium text-foreground"
+				>
+					{data.data.signInResource}
+				</span>.
+			{:else}
+				No resource takes sign-in counts. Set <code>LOGIN_RESOURCE_ID</code> to the portal's resource
+				to accept them.
+			{/if}
+		</p>
 		<TableViewport label="Issued service tokens" class="rounded-xl bg-card">
 			<table class="w-full min-w-[600px] text-sm">
 				<caption class="sr-only">Issued service tokens</caption>

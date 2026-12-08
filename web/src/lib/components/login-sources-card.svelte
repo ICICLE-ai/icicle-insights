@@ -25,13 +25,17 @@
 		resourceName,
 		from,
 		to,
-		rangeText
+		rangeText,
+		hideWhenEmpty = false
 	}: {
-		resourceID: string;
+		/** One resource, or every resource that reports sign-ins, which is only the portal's. */
+		resourceID?: string;
 		resourceName: string;
 		from: string;
 		to: string;
 		rangeText: string;
+		/** Render nothing until Tapis has reported a day, rather than an empty card. */
+		hideWhenEmpty?: boolean;
 	} = $props();
 
 	let groupBy = $state<LoginGrouping>('kind');
@@ -98,50 +102,52 @@
 	const reported = $derived(data.data?.reportedDays.length ?? 0);
 </script>
 
-<Card.Root class={data.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-	<Card.Header class="gap-3">
-		<div class="flex flex-wrap items-start justify-between gap-3">
-			<div>
-				<Card.Title class="text-sm">Sign-ins</Card.Title>
-				<Card.Description class="text-xs">
-					{#if reported}
-						{whole(total)} sign-ins over {whole(reported)} reported days in the last {rangeText}
-					{:else}
-						How people sign in to {resourceName}
-					{/if}
-				</Card.Description>
+{#if !hideWhenEmpty || reported}
+	<Card.Root class={data.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+		<Card.Header class="gap-3">
+			<div class="flex flex-wrap items-start justify-between gap-3">
+				<div>
+					<Card.Title class="text-sm">Sign-ins</Card.Title>
+					<Card.Description class="text-xs">
+						{#if reported}
+							{whole(total)} sign-ins over {whole(reported)} reported days in the last {rangeText}
+						{:else}
+							How people sign in to {resourceName}
+						{/if}
+					</Card.Description>
+				</div>
+				<ToggleGroup.Root
+					type="single"
+					variant="outline"
+					size="sm"
+					value={groupBy}
+					onValueChange={(value) => value && (groupBy = value as LoginGrouping)}
+					aria-label="Split sign-ins by"
+				>
+					<ToggleGroup.Item value="kind" class="px-2.5 text-xs">By kind</ToggleGroup.Item>
+					<ToggleGroup.Item value="source" class="px-2.5 text-xs">By source</ToggleGroup.Item>
+				</ToggleGroup.Root>
 			</div>
-			<ToggleGroup.Root
-				type="single"
-				variant="outline"
-				size="sm"
-				value={groupBy}
-				onValueChange={(value) => value && (groupBy = value as LoginGrouping)}
-				aria-label="Split sign-ins by"
-			>
-				<ToggleGroup.Item value="kind" class="px-2.5 text-xs">By kind</ToggleGroup.Item>
-				<ToggleGroup.Item value="source" class="px-2.5 text-xs">By source</ToggleGroup.Item>
-			</ToggleGroup.Root>
-		</div>
-	</Card.Header>
-	<Card.Content>
-		{#if data.error && !data.data}
-			<p class="text-sm text-muted-foreground">Sign-ins could not be loaded.</p>
-		{:else if data.data && reported === 0}
-			<p class="text-sm text-muted-foreground">
-				No sign-in counts have been reported for this range.
-			</p>
-		{:else}
-			<CountChart
-				height={240}
-				label="Sign-ins to {resourceName} by {groupBy}, last {rangeText}"
-				series={lines}
-			/>
-			{#if groupBy === 'source'}
-				<p class="mt-3 text-xs text-muted-foreground">
-					A source with fewer than five people on a day is counted under Other for that day.
+		</Card.Header>
+		<Card.Content>
+			{#if data.error && !data.data}
+				<p class="text-sm text-muted-foreground">Sign-ins could not be loaded.</p>
+			{:else if data.data && reported === 0}
+				<p class="text-sm text-muted-foreground">
+					No sign-in counts have been reported for this range.
 				</p>
+			{:else}
+				<CountChart
+					height={240}
+					label="Sign-ins to {resourceName} by {groupBy}, last {rangeText}"
+					series={lines}
+				/>
+				{#if groupBy === 'source'}
+					<p class="mt-3 text-xs text-muted-foreground">
+						A source with fewer than five people on a day is counted under Other for that day.
+					</p>
+				{/if}
 			{/if}
-		{/if}
-	</Card.Content>
-</Card.Root>
+		</Card.Content>
+	</Card.Root>
+{/if}

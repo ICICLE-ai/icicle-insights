@@ -88,6 +88,7 @@ A recorded, corrected or deleted reading of a windowed type also moves its lifet
 | DELETE | `/api/admin/failures/:failureID` | Admin | Permanently dismiss one failure |
 | DELETE | `/api/admin/failures` | Admin | Permanently clear all recorded failures |
 | GET | `/api/admin/watermarks` | Admin | |
+| GET | `/api/admin/logins` | Admin | `resourceID`: the resource in `LOGIN_RESOURCE_ID`, or null |
 
 ## Outside `/api`
 

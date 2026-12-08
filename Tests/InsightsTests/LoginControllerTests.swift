@@ -156,6 +156,23 @@ struct LoginControllerTests {
   }
 
   @Test
+  func `Admins can see which resource takes sign-ins`() async throws {
+    try await withInsightsApp { app in
+      let (resourceID, _) = try await portal(on: app)
+      try await app.testing().test(
+        .GET, "api/admin/logins", headers: app.adminAuth,
+        afterResponse: { res async throws in
+          #expect(try res.content.decode(LoginSettings.self).resourceID == resourceID)
+        },
+      )
+      try await app.testing().test(
+        .GET, "api/admin/logins", headers: app.userAuth,
+        afterResponse: { res async throws in #expect(res.status == .forbidden) },
+      )
+    }
+  }
+
+  @Test
   func `Only a service resource takes sign-ins`() async throws {
     try await withInsightsApp { app in
       let account = try await makeAccount(on: app.db)

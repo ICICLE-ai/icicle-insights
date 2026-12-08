@@ -8,7 +8,6 @@
 	import PlatformDot from '#lib/components/platform-dot.svelte';
 	import StatTile from '#lib/components/stat-tile.svelte';
 	import TrendChart from '#lib/components/trend-chart.svelte';
-	import LoginSourcesCard from '#lib/components/login-sources-card.svelte';
 	import { loadCatalog } from '#lib/data/catalog.ts';
 	import { buildProvenance } from '#lib/data/provenance.ts';
 	import { source } from '#lib/data/source.ts';
@@ -51,7 +50,7 @@
 		const series = await Promise.all(
 			trending.map((tile) => source.series(current, tile.type, 'none', bucketFor(current)))
 		);
-		return { missing: false as const, catalog, resource, summary, trending, series, current };
+		return { missing: false as const, catalog, resource, summary, trending, series };
 	});
 
 	const view = $derived.by(() => {
@@ -228,17 +227,6 @@
 						</span>
 					{/each}
 				</section>
-			{/if}
-
-			<!-- Only a service is signed in to; Tapis reports the portal's sign-ins against it. -->
-			{#if d.resource.type === 'service'}
-				<LoginSourcesCard
-					resourceID={id}
-					resourceName={d.resource.name ?? 'this service'}
-					from={d.current.from}
-					to={d.current.to}
-					rangeText={rangeLabel()}
-				/>
 			{/if}
 
 			{#if d.series.length}

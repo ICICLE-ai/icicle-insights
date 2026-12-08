@@ -27,6 +27,7 @@ export type VisitSeries = Schemas['VisitSeries'];
 export type VisitServiceSeries = Schemas['VisitServiceSeries'];
 export type VisitCounts = Schemas['VisitCounts'];
 export type PortalService = Schemas['PortalServicePublic'];
+export type LoginSettings = Schemas['LoginSettings'];
 export type Organization = Schemas['OrganizationPublic'];
 export type OrganizationType = Organization['type'];
 export type OrganizationWrite = Schemas['OrganizationWrite'];

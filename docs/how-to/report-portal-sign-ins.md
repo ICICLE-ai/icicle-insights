@@ -46,7 +46,7 @@ one per second. Two years take about 13 minutes.
 
 ## Check it worked
 
-A `200` answers with the day, its source count and its sign-in total. The portal's resource page
+A `200` answers with the day, its source count and its sign-in total. **Usage** then
 shows a **Sign-ins** card. Every response is listed in the [HTTP API](../reference/http-api.md).
 
 #icicle-insights# #How-To# #Administrator# #Developer#

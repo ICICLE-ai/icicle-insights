@@ -49,6 +49,14 @@ struct LoginController: RouteCollection {
         auth: .bearer()
       )
 
+    routes.grouped("admin").grouped(Require.admin).get("logins", use: settings)
+      .openAPI(
+        tags: "Admin Insights",
+        summary: "Which resource takes sign-in counts",
+        response: .type(LoginSettings.self),
+        auth: .bearer()
+      )
+
     routes.grouped("insights").get("logins", use: series)
       .openAPI(
         tags: "Insights",
@@ -72,6 +80,15 @@ struct LoginController: RouteCollection {
     enum CodingKeys: String, CodingKey {
       case from, to, resourceID, groupBy
     }
+  }
+
+  @Sendable
+  /// The resource named in `LOGIN_RESOURCE_ID`, so the console can say where sign-ins go.
+  ///
+  /// Without it, a token issued to the wrong service fails every post with 403, and nothing in
+  /// the console explains why.
+  func settings(req: Request) async throws -> LoginSettings {
+    LoginSettings(resourceID: req.application.loginResourceID)
   }
 
   // MARK: - Webhook

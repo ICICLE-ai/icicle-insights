@@ -17,7 +17,8 @@ import type {
 	ServiceTokenMinted,
 	UnclassifiedDomain,
 	Vault,
-	WatermarkInsight
+	WatermarkInsight,
+	LoginSettings
 } from '#lib/api/types.ts';
 import { invalidateCatalog } from '#lib/data/catalog.ts';
 
@@ -61,6 +62,7 @@ export const adminApi = {
 	releases: () => api<Release[]>('/releases'),
 	vaults: () => api<Vault[]>('/vaults'),
 	serviceTokens: () => api<ServiceToken[]>('/service-tokens'),
+	loginSettings: () => api<LoginSettings>('/admin/logins'),
 	recentMetrics: (limit = 100) => api<Metric[]>('/metrics', { query: { limit } }),
 	queues: () => api<QueueInsight>('/admin/queues'),
 	failures: (limit = 50) => api<JobFailureInsight[]>('/admin/failures', { query: { limit } }),
