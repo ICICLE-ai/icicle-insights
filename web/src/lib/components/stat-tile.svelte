@@ -3,7 +3,15 @@
 	import PlatformDot from './platform-dot.svelte';
 	import Sparkline from './sparkline.svelte';
 	import type { Tile } from '#lib/data/types.ts';
-	import { compact, metricLabel, metricPlatform, whole } from '#lib/format.ts';
+	import {
+		compact,
+		metricDescription,
+		metricLabel,
+		metricPeriod,
+		metricPlatform,
+		metricShort,
+		whole
+	} from '#lib/format.ts';
 
 	/**
 	 * One metric's standing: the value, its change over the range, and a sparkline.
@@ -14,6 +22,11 @@
 	 * `showPlatform` names the platform a single-platform metric comes from. The overview sets it
 	 * under "All platforms", where a bare "Likes" next to "Stars" was read as GitHub likes; with one
 	 * platform chosen the header already says which.
+	 *
+	 * The name stays short and the period it covers sits under the value, so "Downloads" fits on a
+	 * phone and nobody reads a 14-day window as a running total. A total's change is written as a
+	 * count: on small numbers "+222%" made a few new stars look dramatic. A window's change stays a
+	 * percentage, because its absolute number is already the activity.
 	 */
 	let {
 		tile,
@@ -23,22 +36,32 @@
 	}: { tile: Tile; selected?: boolean; showPlatform?: boolean; onselect?: () => void } = $props();
 
 	const label = $derived(metricLabel(tile.type));
+	const short = $derived(metricShort(tile.type));
+	const period = $derived(metricPeriod(tile.type));
+	const description = $derived(metricDescription(tile.type));
 	const platform = $derived(showPlatform ? metricPlatform(tile.type) : undefined);
 </script>
 
 {#snippet body()}
 	<span class="flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted-foreground">
-		<span class="truncate">{label}</span>
+		<!-- The metric keeps its name; on a narrow tile the platform's name gives way instead,
+			since its coloured dot still says which. -->
+		<span class="shrink-0" title={description}>{short}</span>
 		{#if platform}
-			<span class="text-[11px]"><PlatformDot {platform} /></span>
+			<span class="block min-w-0 overflow-hidden text-[11px]"><PlatformDot {platform} /></span>
 		{/if}
 	</span>
 	<span class="flex flex-wrap items-baseline gap-x-2">
 		<span class="text-2xl font-semibold tracking-tight" title={whole(tile.current)}>
 			{compact(tile.current)}
 		</span>
-		<Delta current={tile.current} start={tile.atStart} mode="percent" />
+		<Delta
+			current={tile.current}
+			start={tile.atStart}
+			mode={tile.kind === 'window' ? 'percent' : 'absolute'}
+		/>
 	</span>
+	<span class="text-[11px] text-muted-foreground">{period}</span>
 	{#if tile.series.length > 1}
 		<Sparkline points={tile.series} width={140} height={26} label="{label} trend" />
 	{:else if tile.kind === 'lifetime'}
