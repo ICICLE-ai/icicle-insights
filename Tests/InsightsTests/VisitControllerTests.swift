@@ -192,7 +192,10 @@ struct VisitControllerTests {
         portalID: "smart-labeler", name: "Old name", resourceID: try resource.requireID(),
         isPublic: false)
       try await labeler.create(on: app.db)
-      let createdAt = try #require(labeler.createdAt)
+      // Read back, not taken from `labeler`: PostgreSQL keeps microseconds, and on Linux the
+      // in-memory `Date` is finer, so the two never compare equal.
+      let createdAt = try #require(
+        try await PortalService.find(labeler.requireID(), on: app.db)?.createdAt)
 
       let list: [PortalService.ImportEntry] = [
         .init(portalID: "smart-labeler", name: "Smart Labeler", isPublic: false),
