@@ -24,6 +24,10 @@
 		color?: string;
 	} = $props();
 
+	// Columns shade from full colour at the top to a lighter base. Ids are page-global.
+	const uid = $props.id();
+	const gradientID = `columns-${uid}`;
+
 	let width = $state(600);
 	let active = $state<string | null>(null);
 	let showTable = $state(false);
@@ -77,6 +81,12 @@
 					tickMarks={false}
 					classes={{ tickLabel: 'fill-muted-foreground text-[11px]' }}
 				/>
+				<defs>
+					<linearGradient id={gradientID} x1="0" y1="0" x2="0" y2="1">
+						<stop offset="0%" stop-color={color} />
+						<stop offset="100%" stop-color={color} stop-opacity="0.55" />
+					</linearGradient>
+				</defs>
 				{#each data as d (d.key)}
 					{#if d.value > 0}
 						<Bar
@@ -84,7 +94,7 @@
 							rounded="top"
 							radius={4}
 							insets={{ x: Math.max(0, (band - 24) / 2) }}
-							fill={color}
+							fill="url(#{gradientID})"
 							opacity={active && active !== d.key ? 0.45 : 1}
 						/>
 					{/if}

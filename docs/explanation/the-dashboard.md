@@ -46,7 +46,9 @@ walk a chart's dates. Sparklines stay plain SVG: a page shows dozens and they ne
 
 Axis ticks are whole numbers and whole days. Over a small range, unfiltered ticks print as
 *0 0 0 1 1 1*. Each platform keeps one colour on every chart, so filtering never repaints a line.
-Every full-size chart can show its data as a table.
+A tile's sparkline takes the colour of the platform it comes from. Totals that span platforms,
+such as releases, the catalog and organizations, use a violet that no platform uses. Blue would
+read as GitHub. Every full-size chart can show its data as a table.
 
 Components come from shadcn-svelte, which copies source into `src/lib/components/ui/` instead of
 adding a dependency. Tables use TanStack Table.
