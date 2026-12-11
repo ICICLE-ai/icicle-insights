@@ -1,5 +1,5 @@
 {
-  "originHash" : "0449322e7c905039d76d35310a46af8eeec4f77bd3c4a8e0c9021d15d556b6b6",
+  "originHash" : "8a76c264130b9f916e0af10d88827012ed361c9dd1a61fea41c798183f7909fe",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -384,8 +384,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/scinfu/SwiftSoup.git",
       "state" : {
-        "revision" : "83ccafb50878ed7ea8886f4a3b107fa4caece252",
-        "version" : "2.14.5"
+        "revision" : "73399b41161da90a1b1644b04cdd84d2ad2b7679",
+        "version" : "2.14.8"
       }
     },
     {
