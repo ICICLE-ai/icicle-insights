@@ -5,6 +5,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
 	import CountChart from '#lib/components/count-chart.svelte';
 	import OrganizationBreakdown from '#lib/components/organization-breakdown.svelte';
+	import LoginSourcesCard from '#lib/components/login-sources-card.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import type { TrendSeries } from '#lib/components/trend-chart.svelte';
 	import { api } from '#lib/api/client.ts';
@@ -244,4 +245,15 @@
 
 		<OrganizationBreakdown services={data.data.services} />
 	{/if}
+
+	<!-- Who signs in, beside what they open and use. Only the portal's resource takes sign-ins
+		(LOGIN_RESOURCE_ID), so the series across every resource is the portal's. Hidden until
+		Tapis reports its first day. -->
+	<LoginSourcesCard
+		resourceName="the portal"
+		from={scope().from}
+		to={scope().to}
+		rangeText={rangeLabel()}
+		hideWhenEmpty
+	/>
 </div>

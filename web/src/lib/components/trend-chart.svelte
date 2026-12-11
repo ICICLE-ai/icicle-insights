@@ -202,17 +202,19 @@
 							stacked washes would muddy each other. -->
 						{#if single}
 							<defs>
-								{#each drawn as s (s.key)}
-									<linearGradient id="{gradientID}-{s.key}" x1="0" y1="0" x2="0" y2="1">
+								<!-- Ids by position, not key: a key such as a sign-in source's name can hold
+									spaces, and an unquoted url(#…) with a space draws nothing. -->
+								{#each drawn as s, i (s.key)}
+									<linearGradient id="{gradientID}-{i}" x1="0" y1="0" x2="0" y2="1">
 										<stop offset="0%" stop-color={s.color} stop-opacity="0.32" />
 										<stop offset="100%" stop-color={s.color} stop-opacity="0.02" />
 									</linearGradient>
 								{/each}
 							</defs>
 						{/if}
-						{#each drawn as s (s.key)}
+						{#each drawn as s, i (s.key)}
 							{#if single}
-								<Area data={rows(s)} y0={() => 0} fill="url(#{gradientID}-{s.key})" />
+								<Area data={rows(s)} y0={() => 0} fill="url(#{gradientID}-{i})" />
 							{/if}
 							<Spline
 								data={rows(s)}

@@ -1,4 +1,5 @@
 import Fluent
+import FluentPostgresDriver
 import Foundation
 import Vapor
 
@@ -141,6 +142,23 @@ func conflictOnConstraintFailure<T>(
   do {
     return try await operation()
   } catch let error as any DatabaseError where error.isConstraintFailure {
+    throw Abort(.conflict, reason: reason)
+  }
+}
+
+/// Runs `operation`, translating only a unique-key violation into `409 Conflict`.
+///
+/// For a conflict that means "someone else got there first; retry". The broader
+/// ``conflictOnConstraintFailure`` also catches check violations, which no retry can fix: the
+/// sign-in webhook told Tapis to retry on 409, so a name the database's check refused was
+/// resent forever.
+func conflictOnUniqueViolation<T>(
+  _ reason: String,
+  _ operation: () async throws -> T,
+) async throws -> T {
+  do {
+    return try await operation()
+  } catch let error as PSQLError where error.serverInfo?[.sqlState] == "23505" {
     throw Abort(.conflict, reason: reason)
   }
 }

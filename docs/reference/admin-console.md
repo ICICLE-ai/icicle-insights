@@ -103,6 +103,9 @@ resets both. Columns:
 
 Issuing a token for a service revokes its previous one.
 
+A line above the table names the service whose token may post daily sign-in counts, from
+`LOGIN_RESOURCE_ID`. When it is unset, the line says no resource takes them.
+
 ## Portal services
 
 *The TapisUI services whose visits are counted.* Columns: **Name**, **Portal id**, **Resource**,

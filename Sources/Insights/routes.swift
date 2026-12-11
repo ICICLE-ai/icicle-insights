@@ -37,6 +37,9 @@ func routes(_ app: Application) throws {
   try api.register(collection: VisitController())
   // Visits per organization, and the administrators' names for the domains visits record.
   try api.register(collection: OrganizationController())
+  // The sign-in webhook and its public read. One collection because both describe the same
+  // tables; each route carries its own guard.
+  try api.register(collection: LoginController())
 
   // Outside `api`, so orchestrator probes are neither rate limited nor made to look like API
   // traffic in the logs.
