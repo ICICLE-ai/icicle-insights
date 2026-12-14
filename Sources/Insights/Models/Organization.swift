@@ -62,7 +62,8 @@ enum VisitOrganization {
   /// organization. These visits are still stored but left out of every read, so the figures
   /// come back if the decision changes.
   static let provider = "provider"
-  /// A username whose domain is not a well-formed domain name.
+  /// A username whose domain is not a well-formed domain name, or is only a public suffix such as
+  /// `pv.it`, which names no single organization.
   static let unknown = "unknown"
 
   /// Providers anyone can sign up with. A visit from one says nothing about an institution.
@@ -79,14 +80,6 @@ enum VisitOrganization {
   /// `ada@github`. Which form Tapis uses for each is not confirmed, so both are covered.
   static let providerNames: Set<String> = ["github", "gmail", "google", "orcid"]
 
-  /// Second-level labels under which a country's institutions register, as in `ox.ac.uk`.
-  ///
-  /// A short list instead of the full public suffix list: it covers the academic and government
-  /// patterns ICICLE's users come from, and an odd case only means a less collapsed domain.
-  static let secondLevels: Set<String> = [
-    "ac", "co", "com", "edu", "go", "gov", "mil", "ne", "net", "nic", "or", "org",
-  ]
-
   /// The key for `username`: its registrable domain, or one of the fixed keys above.
   static func key(forUsername username: String) -> String {
     guard let at = username.lastIndex(of: "@") else { return tacc }
@@ -94,11 +87,8 @@ enum VisitOrganization {
     if providerNames.contains(domain) { return provider }
     guard isDomain(domain) else { return unknown }
 
-    let labels = domain.split(separator: ".")
-    let keep =
-      labels.count > 2 && labels[labels.count - 1].count == 2
-        && secondLevels.contains(String(labels[labels.count - 2])) ? 3 : 2
-    let registrable = labels.suffix(keep).joined(separator: ".")
+    // A domain that is itself a public suffix, such as `pv.it`, names no single organization.
+    guard let registrable = PublicSuffix.registrable(domain) else { return unknown }
     return providerDomains.contains(registrable) ? provider : registrable
   }
 

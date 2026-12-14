@@ -47,10 +47,10 @@ names. They build the cross-registry links.
 
 | Value | When |
 |---|---|
-| A domain, such as `osu.edu` | The username has an `@`. Subdomains are dropped, so `cse.osu.edu` is `osu.edu` |
+| A domain, such as `osu.edu` | The username has an `@`. Subdomains roll up to the registrable domain under the [Public Suffix List](https://publicsuffix.org), so `cse.osu.edu` is `osu.edu` and `smatteo.pv.it` stays `smatteo.pv.it` |
 | `provider` | The domain is a sign-in provider, such as Google, GitHub or ORCID. Stored, but left out of every visit read |
 | `tacc` | The username has no `@`: an account TACC issued. Shown as Texas Advanced Computing Center, typed academia |
-| `unknown` | The domain is malformed, or the row predates organizations |
+| `unknown` | The domain is malformed or is itself a public suffix, such as `pv.it`, or the row predates organizations |
 | Empty | Every anonymous visit |
 
 No table records who visited. The once-a-day check lives in Valkey and expires after two days.

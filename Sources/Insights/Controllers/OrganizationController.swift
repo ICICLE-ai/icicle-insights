@@ -281,16 +281,21 @@ struct OrganizationController: RouteCollection {
   /// Checks a name and reduces the domain to the form visits are counted under.
   ///
   /// `cse.osu.edu` becomes `osu.edu`, because that is all a visit from it records. A sign-in
-  /// provider such as `github.com` is refused: it names no organization.
+  /// provider such as `github.com` is refused: it names no organization. So is a bare public
+  /// suffix such as `pv.it`, a region under which many organizations register.
   static func validate(_ input: Organization.Write) throws -> Organization.Write {
     let domain = input.domain.trimmingCharacters(in: .whitespaces).lowercased()
     let key = VisitOrganization.key(forUsername: "_@\(domain)")
     guard VisitOrganization.isDomain(key) else {
-      throw Abort(
-        .badRequest,
-        reason: key == VisitOrganization.provider
-          ? "'\(domain)' is a sign-in provider, not an organization."
-          : "'domain' must be a domain name, such as osu.edu.")
+      let reason =
+        if key == VisitOrganization.provider {
+          "'\(domain)' is a sign-in provider, not an organization."
+        } else if VisitOrganization.isDomain(domain) {
+          "'\(domain)' is a public suffix, not a single organization."
+        } else {
+          "'domain' must be a domain name, such as osu.edu."
+        }
+      throw Abort(.badRequest, reason: reason)
     }
     return Organization.Write(domain: key, name: try requireName(input.name), type: input.type)
   }

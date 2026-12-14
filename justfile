@@ -95,6 +95,11 @@ token *args:
 collect *args:
     swift run Insights collect-resources {{ args }}
 
+# Regenerate the compiled-in Public Suffix List rules from publicsuffix.org.
+[group('cli')]
+public-suffixes:
+    scripts/update-public-suffixes.sh
+
 # Run the account-level sweep now.
 [group('cli')]
 collect-accounts:

@@ -51,6 +51,7 @@ Run `just` with no arguments to list them. They load `.env` automatically.
 | `just collect …` | `collect-resources …` |
 | `just collect-accounts` | `collect-accounts` |
 | `just collect-patra-catalog` | `collect-patra-catalog` |
+| `just public-suffixes` | Run `scripts/update-public-suffixes.sh` to regenerate `PublicSuffixRules.swift` |
 
 ### Dashboard
 
