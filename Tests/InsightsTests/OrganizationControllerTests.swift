@@ -136,6 +136,23 @@ struct OrganizationControllerTests {
   }
 
   @Test
+  func `Days in the range add up under one organization, named in public`() async throws {
+    try await withVisitsApp { app in
+      let labeler = try await listService("smart-labeler", on: app)
+      // One person from TinyCo on five separate days.
+      for daysAgo in 0..<5 {
+        try await seed(labeler, organization: "tinyco.com", opened: 1, daysAgo: daysAgo, on: app)
+      }
+      try await seed(labeler, organization: "tacc", opened: 1, on: app)
+
+      let publicView = try await breakdown(on: app)
+      #expect(publicView.organizations.map(\.key) == ["tinyco.com", "tacc"])
+      #expect(publicView.organizations.map(\.opened) == [5, 1])
+      #expect(publicView.organizations[1].name == "Texas Advanced Computing Center")
+    }
+  }
+
+  @Test
   func `Provider sign-ins are left out of the service totals too`() async throws {
     try await withVisitsApp { app in
       let labeler = try await listService("smart-labeler", on: app)

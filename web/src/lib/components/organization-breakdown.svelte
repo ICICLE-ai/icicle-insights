@@ -16,9 +16,7 @@
 	 * Which organizations open and use the portal's services, from signed-in visits only.
 	 *
 	 * A visit keeps just the email domain of the visitor's account, so organizations are as good as
-	 * the names an administrator has given those domains. For anyone but an administrator the
-	 * server merges small organizations, because a count of one from a small company is nearly a
-	 * name. This component shows whatever the server returned and says when merging happened.
+	 * the names an administrator has given those domains. Every organization is shown by name.
 	 */
 	let { services }: { services: { portalID: string; name: string }[] } = $props();
 
