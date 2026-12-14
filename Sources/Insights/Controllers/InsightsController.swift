@@ -19,8 +19,10 @@ struct InsightsController: RouteCollection {
   static let defaultSpanDays = 90
 
   /// Widest span accepted. Every day in range is a generated row per type or per resource, so
-  /// the span bounds the query; two years covers any comparison the dashboard makes.
-  static let maxSpanDays = 731
+  /// the span bounds the query. Ten years, so the dashboard's All time, which starts at ICICLE's
+  /// founding in November 2021, fits for years to come; the dashboard clamps to it after that.
+  /// A daily row per resource over ten years is still only tens of thousands of rows.
+  static let maxSpanDays = 3653
 
   /// Default and ceiling for `GET /insights/resources?limit=`.
   static let defaultPageSize = 50

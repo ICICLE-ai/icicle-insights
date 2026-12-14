@@ -17,7 +17,7 @@
 		platformLabel
 	} from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
-	import { platformParam, rangeLabel, scope, setParams } from '#lib/scope.svelte.ts';
+	import { platformParam, rangePhrase, scope, setParams } from '#lib/scope.svelte.ts';
 
 	/**
 	 * The whole catalog in scope as one table, including resources no collector reports on yet
@@ -132,7 +132,7 @@
 					trendMetric={data.data.sort}
 					metrics={columns}
 					pageSize={20}
-					caption="All resources, change over the last {rangeLabel()}"
+					caption="All resources, change over {rangePhrase()}"
 				/>
 			</Card.Content>
 		</Card.Root>

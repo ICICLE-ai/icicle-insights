@@ -110,7 +110,7 @@
 					<Card.Title class="text-sm">Sign-ins</Card.Title>
 					<Card.Description class="text-xs">
 						{#if reported}
-							{whole(total)} sign-ins over {whole(reported)} reported days in the last {rangeText}
+							{whole(total)} sign-ins over {whole(reported)} reported days over {rangeText}
 						{:else}
 							How people sign in to {resourceName}
 						{/if}
@@ -139,7 +139,7 @@
 			{:else}
 				<CountChart
 					height={240}
-					label="Sign-ins to {resourceName} by {groupBy}, last {rangeText}"
+					label="Sign-ins to {resourceName} by {groupBy}, {rangeText}"
 					series={lines}
 				/>
 				{#if groupBy === 'source'}

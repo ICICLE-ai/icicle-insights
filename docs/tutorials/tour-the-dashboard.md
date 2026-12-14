@@ -17,7 +17,7 @@ Open <https://insights.pods.icicleai.tapis.io>. Inside TapisUI the same dashboar
 ## 1. Read the overview
 
 The first page is **Overview**. Under the title, a line says how many resources are in view and which
-dates the page covers, for example *148 resources · last 90 days*.
+dates the page covers, for example *148 resources · Last 90 days*.
 
 The grid of tiles shows one figure per metric: Stars, Forks, Watchers, Views, Clones, Downloads, Likes
 and Deployments. Each tile adds up the newest reading of every resource in view. The small line under

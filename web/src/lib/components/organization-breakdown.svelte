@@ -10,7 +10,7 @@
 	import { whole } from '#lib/format.ts';
 	import { visitKindLabel } from '#lib/organizations.ts';
 	import { query } from '#lib/query.svelte.ts';
-	import { rangeLabel, scope } from '#lib/scope.svelte.ts';
+	import { rangePhrase, scope } from '#lib/scope.svelte.ts';
 
 	/**
 	 * Which organizations open and use the portal's services, from signed-in visits only.
@@ -52,7 +52,7 @@
 			<div>
 				<Card.Title class="text-sm">Organizations</Card.Title>
 				<Card.Description class="text-xs">
-					Signed-in visitors by the organization of their account, last {rangeLabel()}.
+					Signed-in visitors by the organization of their account, {rangePhrase()}.
 				</Card.Description>
 			</div>
 			<div class="flex flex-wrap gap-2">
@@ -110,7 +110,7 @@
 
 			<TableViewport label="Visits by organization" class="rounded-xl border">
 				<table class="numeric w-full min-w-[560px] text-sm">
-					<caption class="sr-only">Visits by organization, last {rangeLabel()}</caption>
+					<caption class="sr-only">Visits by organization, {rangePhrase()}</caption>
 					<thead class="bg-muted text-xs text-muted-foreground">
 						<tr>
 							<th scope="col" class="px-4 py-2 text-left font-medium">Organization</th>

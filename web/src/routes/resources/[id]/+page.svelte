@@ -27,7 +27,7 @@
 	} from '#lib/format.ts';
 	import { platformURL } from '#lib/links.ts';
 	import { query } from '#lib/query.svelte.ts';
-	import { bucketFor, rangeLabel, scope, withScope } from '#lib/scope.svelte.ts';
+	import { bucketFor, rangePhrase, scope, withScope } from '#lib/scope.svelte.ts';
 	import { reportVisit } from '#lib/visits.ts';
 	import { onMount } from 'svelte';
 
@@ -288,7 +288,7 @@
 			{/if}
 			{#if steady(d.series).length}
 				<p class="text-xs text-muted-foreground">
-					Unchanged in the last {rangeLabel()}: {steady(d.series)
+					Unchanged over {rangePhrase()}: {steady(d.series)
 						.map((s) => `${metricShort(s.type)} (${whole(s.value)})`)
 						.join(', ')}.
 				</p>
@@ -303,7 +303,7 @@
 							<Card.Content>
 								<TrendChart
 									height={200}
-									label="{metricLabel(series.type)} for {d.resource.name}, last {rangeLabel()}"
+									label="{metricLabel(series.type)} for {d.resource.name}, {rangePhrase()}"
 									series={series.groups.map((group) => ({
 										key: group.key,
 										label: metricLabel(series.type),

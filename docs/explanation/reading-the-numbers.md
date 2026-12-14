@@ -69,7 +69,11 @@ every CI runner and mirror that fetches a package, so they cannot say how many p
 
 ## Dates
 
-Days are UTC. A range such as *last 90 days* ends today and includes today. Ranges longer than about
-four months plot one point per week, the value on the last day of that week.
+Days are UTC. A range such as *last 90 days* ends today and includes today. *Year to date* starts on
+1 January, UTC. *All time* starts at ICICLE's founding in November 2021. A chart still begins on the
+first day anything had a value, so years before collection began draw nothing.
+
+Ranges longer than about four months plot one point per week, the value on the last day of that
+week.
 
 #icicle-insights# #Explanation# #Reader#

@@ -30,7 +30,7 @@ service* also accepts the service token issued for that resource.
 | GET | `/api/insights/resources` | Public | The above range filters, plus `sort` (metric id, default `stars`), `order` (`desc` or `asc`), `limit` (1–500, default 50), `offset`, `kind` |
 
 `to` defaults to today, and a later day counts as today. `from` defaults to 90 days before `to`. A
-range may span at most 731 days.
+range may span at most 3,653 days (ten years).
 
 ## Catalog
 
