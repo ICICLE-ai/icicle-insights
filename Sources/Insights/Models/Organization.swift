@@ -62,7 +62,8 @@ enum VisitOrganization {
   /// organization. These visits are still stored but left out of every read, so the figures
   /// come back if the decision changes.
   static let provider = "provider"
-  /// A username whose domain is not a well-formed domain name.
+  /// A username whose domain is not a well-formed domain name, or is only a public suffix such as
+  /// `pv.it`, which names no single organization.
   static let unknown = "unknown"
   /// Organizations too small to show publicly, merged in the breakdown. Never stored.
   static let other = "other"

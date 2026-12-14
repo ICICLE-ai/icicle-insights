@@ -33,23 +33,24 @@ enum PublicSuffix {
   static func registrable(_ domain: String) -> String? {
     let labels = domain.split(separator: ".").map(String.init)
     guard labels.count >= 2 else { return nil }
-    let rules = parsed
+    let table = parsed
 
     // The longest matching rule wins, and an exception beats a wildcard over the same name.
+    // Exceptions win only at equal or shorter length; no current ICANN rule tells the difference.
     var suffixLength = 1
     for start in 0..<labels.count {
       let candidate = labels[start...].joined(separator: ".")
       let length = labels.count - start
-      if rules.exception.contains(candidate) {
+      if table.exception.contains(candidate) {
         suffixLength = length - 1
         break
       }
-      if rules.exact.contains(candidate) {
+      if table.exact.contains(candidate) {
         suffixLength = length
         break
       }
       if start + 1 < labels.count,
-        rules.wildcard.contains(labels[(start + 1)...].joined(separator: "."))
+        table.wildcard.contains(labels[(start + 1)...].joined(separator: "."))
       {
         suffixLength = length
         break

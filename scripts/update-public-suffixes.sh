@@ -3,12 +3,17 @@
 #
 # Only the ICANN section is kept: it holds the registry suffixes such as `ac.uk` and `pv.it`.
 # The private section lists hosting platforms such as `github.io`, which name no institution.
-# Rules in Unicode are skipped, because a visitor's domain must be ASCII to be counted at all.
+# Internationalized (IDN) rules are knowingly dropped. The list writes them in Unicode, while a
+# visitor's domain arrives in ASCII punycode, so matching them would mean converting first.
 set -eu
 
 out="Sources/Insights/Models/PublicSuffixRules.swift"
+# A renamed ICANN marker would yield an empty list, which would collapse every domain to its
+# last two labels. Anything this far under today's ~6,500 rules is refused instead.
+minimum=5000
 list="$(mktemp)"
-trap 'rm -f "$list"' EXIT
+draft="$(mktemp)"
+trap 'rm -f "$list" "$draft"' EXIT
 
 curl -fsS https://publicsuffix.org/list/public_suffix_list.dat -o "$list"
 
@@ -27,6 +32,12 @@ curl -fsS https://publicsuffix.org/list/public_suffix_list.dat -o "$list"
   ' "$list"
   echo "    \"\"\""
   echo "}"
-} > "$out"
+} > "$draft"
 
-echo "Wrote $(grep -c '^    [!*a-z0-9]' "$out") rules to $out"
+count="$(grep -c '^    [!*a-z0-9]' "$draft" || true)"
+if [ "$count" -lt "$minimum" ]; then
+  echo "Only $count rules found, fewer than $minimum. $out was left unchanged." >&2
+  exit 1
+fi
+mv "$draft" "$out"
+echo "Wrote $count rules to $out"

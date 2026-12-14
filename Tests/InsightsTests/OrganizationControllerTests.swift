@@ -81,6 +81,16 @@ struct OrganizationControllerTests {
     // A bare public suffix names no single organization.
     ("x@pv.it", "unknown"),
     ("x@ab.ca", "unknown"),
+    ("x@edu.au", "unknown"),
+    ("x@co.uk", "unknown"),
+    // A wildcard parent that is not itself a rule is an ordinary domain under `jp`.
+    ("x@kawasaki.jp", "kawasaki.jp"),
+    // An exception (`!city.kawasaki.jp`) under a wildcard (`*.kawasaki.jp`).
+    ("x@a.city.kawasaki.jp", "city.kawasaki.jp"),
+    // A wildcard (`*.sch.uk`) under a two-label suffix.
+    ("x@school.lea.sch.uk", "school.lea.sch.uk"),
+    // A deep exact rule, as US school districts register under.
+    ("x@school.k12.oh.us", "school.k12.oh.us"),
     // A wildcard rule (`*.ck`) and its exception (`!www.ck`).
     ("x@foo.bar.ck", "foo.bar.ck"),
     ("x@a.www.ck", "www.ck"),
@@ -225,7 +235,10 @@ struct OrganizationControllerTests {
       try await app.testing().test(
         .POST, "api/organizations/import", headers: app.adminAuth,
         beforeRequest: { req in try req.content.encode(suffix) },
-        afterResponse: { res async throws in #expect(res.status == .badRequest) },
+        afterResponse: { res async throws in
+          #expect(res.status == .badRequest)
+          #expect(res.body.string.contains("'pv.it' is a public suffix"))
+        },
       )
 
       let stored = try await Organization.query(on: app.db).sort(\.$domain).all()
