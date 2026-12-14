@@ -21,27 +21,26 @@
 	import { TableControls } from '#lib/table-controls.svelte.ts';
 
 	/**
-	 * Webhook tokens that let a deployed ICICLE service report its own metrics, and nothing else.
+	 * Webhook tokens that let a deployed ICICLE service post data, and nothing else.
 	 *
-	 * Each token names one resource of kind "service" inside its signature. The token string exists
+	 * A metrics token names one resource of kind "service" inside its signature. The sign-ins token
+	 * names none: Tapis posts the portal's daily sign-in counts with it. The token string exists
 	 * once, in the mint response; the server stores only its ID, so it is shown here a single time.
 	 */
 	const data = query(async () => {
-		const [tokens, resources, logins] = await Promise.all([
-			adminApi.serviceTokens(),
-			adminApi.resources(),
-			adminApi.loginSettings()
-		]);
+		const [tokens, resources] = await Promise.all([adminApi.serviceTokens(), adminApi.resources()]);
 		const names = new Map(resources.map((r) => [r.id?.toLowerCase() ?? '', r.name ?? '']));
 		return {
 			tokens,
 			services: resources.filter((r) => r.type === 'service'),
 			names,
-			// Which service's token may post sign-ins. Any other is refused with 403, which looked
-			// like a broken token until this was shown here.
-			signInResource: logins.resourceID
-				? (names.get(logins.resourceID.toLowerCase()) ?? 'an unknown resource')
-				: null
+			signInsActive: tokens.some(
+				(t) =>
+					t.purpose === 'logins' &&
+					!t.revokedAt &&
+					!!t.expiresAt &&
+					Date.parse(t.expiresAt) > Date.now()
+			)
 		};
 	});
 
@@ -53,7 +52,8 @@
 				: 'active';
 
 	const STATUS_RANK = { active: 0, expired: 1, revoked: 2 } as const;
-	const serviceName = (t: ServiceToken) => data.data?.names.get(t.resourceID?.toLowerCase() ?? '');
+	const serviceName = (t: ServiceToken) =>
+		t.purpose === 'logins' ? 'Sign-ins' : data.data?.names.get(t.resourceID?.toLowerCase() ?? '');
 	const table = new TableControls<ServiceToken>({
 		search: (t) => `${t.label} ${serviceName(t)} ${tokenStatus(t)}`,
 		columns: {
@@ -98,6 +98,7 @@
 	const rows = $derived(table.apply(data.data?.tokens ?? []));
 
 	let minting = $state(false);
+	let purpose = $state<'metrics' | 'logins'>('metrics');
 	let resourceID = $state('');
 	let label = $state('');
 	let days = $state('90');
@@ -122,8 +123,8 @@
 		<div>
 			<h1 class="text-xl font-semibold tracking-tight">Service tokens</h1>
 			<p class="max-w-2xl text-sm text-muted-foreground">
-				Let a deployed service post metrics for its own resource. Tokens expire; revoking one takes
-				effect on the next request.
+				Let a deployed service post metrics for its own resource, or Tapis post the portal's daily
+				sign-ins. Tokens expire; revoking one takes effect on the next request.
 			</p>
 		</div>
 		<div class="flex flex-wrap gap-2">
@@ -131,7 +132,21 @@
 				<KeyRound /> Rotate signing key
 			</Button>
 			<Button
+				variant="outline"
 				onclick={() => (
+					(purpose = 'logins'),
+					(resourceID = ''),
+					(label = ''),
+					(days = '90'),
+					(minting = true)
+				)}
+				disabled={!data.data}
+			>
+				<Plus /> Issue sign-ins token
+			</Button>
+			<Button
+				onclick={() => (
+					(purpose = 'metrics'),
 					(resourceID = data.data?.services[0]?.id ?? ''),
 					(label = ''),
 					(days = '90'),
@@ -156,15 +171,10 @@
 			</p>
 		{/if}
 		<p class="text-sm text-muted-foreground">
-			{#if data.data.signInResource}
-				Daily sign-in counts are accepted only with a token for <span
-					class="font-medium text-foreground"
-				>
-					{data.data.signInResource}
-				</span>.
+			{#if data.data.signInsActive}
+				Tapis can post the portal's daily sign-ins: an active sign-ins token exists.
 			{:else}
-				No resource takes sign-in counts. Set <code>LOGIN_RESOURCE_ID</code> to the portal's resource
-				to accept them.
+				No active sign-ins token. Issue one and give it to Tapis to start receiving daily sign-ins.
 			{/if}
 		</p>
 		<TableToolbar
@@ -195,9 +205,9 @@
 							</td>
 							<td
 								class="max-w-64 truncate px-4 py-2 text-muted-foreground"
-								title={data.data.names.get(token.resourceID?.toLowerCase() ?? '')}
+								title={serviceName(token)}
 							>
-								{data.data.names.get(token.resourceID?.toLowerCase() ?? '') ?? 'Unknown'}
+								{serviceName(token) ?? 'Unknown'}
 							</td>
 							<td class="px-4 py-2">
 								<span
@@ -247,32 +257,36 @@
 
 <FormSheet
 	bind:open={minting}
-	title="Issue service token"
-	description="The token is shown once, after issuing. Store it in the service's own secret store."
+	title={purpose === 'logins' ? 'Issue sign-ins token' : 'Issue service token'}
+	description={purpose === 'logins'
+		? 'Tapis posts the portal’s daily sign-ins with it. It belongs to no resource. Issuing one revokes the previous sign-ins token. It is shown once, after issuing.'
+		: 'The token is shown once, after issuing. Store it in the service’s own secret store.'}
 	submitLabel="Issue token"
 	validate={() => {
-		if (!resourceID) return 'Choose the service this token reports for.';
+		if (purpose === 'metrics' && !resourceID) return 'Choose the service this token reports for.';
 		if (!label.trim()) return 'Enter a label that says where the token is deployed.';
 		const n = Number(days);
 		if (!Number.isInteger(n) || n < 1 || n > 365) return 'Lifetime must be 1 to 365 days.';
 		return null;
 	}}
 	onsubmit={async () => {
-		minted = await adminApi.mintServiceToken({
-			resourceID,
-			label: label.trim(),
-			expiresInDays: Number(days)
-		});
+		minted = await adminApi.mintServiceToken(
+			purpose === 'logins'
+				? { purpose, label: label.trim(), expiresInDays: Number(days) }
+				: { purpose, resourceID, label: label.trim(), expiresInDays: Number(days) }
+		);
 		data.refresh();
 	}}
 >
-	<Field id="token-resource" label="Service">
-		<ResourcePicker
-			id="token-resource"
-			resources={data.data?.services ?? []}
-			bind:value={resourceID}
-		/>
-	</Field>
+	{#if purpose === 'metrics'}
+		<Field id="token-resource" label="Service">
+			<ResourcePicker
+				id="token-resource"
+				resources={data.data?.services ?? []}
+				bind:value={resourceID}
+			/>
+		</Field>
+	{/if}
 	<Field
 		id="token-label"
 		label="Deployment label"
@@ -311,7 +325,10 @@
 					</Button>
 				</div>
 				<p class="text-muted-foreground">
-					The service posts readings to <code class="font-mono text-xs">{minted.endpoint}</code>
+					{minted.serviceToken.purpose === 'logins'
+						? 'Tapis posts each day’s sign-ins to'
+						: 'The service posts readings to'}
+					<code class="font-mono text-xs">{minted.endpoint}</code>
 					with
 					<code class="font-mono text-xs">Authorization: Bearer &lt;token&gt;</code>.
 				</p>

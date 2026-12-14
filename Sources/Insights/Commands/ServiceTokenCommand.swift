@@ -76,11 +76,14 @@ struct RotateSigningKeyCommand: AsyncCommand {
   }
 }
 
-/// Mints a token bound to one resource.
+/// Mints a metrics token bound to one resource, or the sign-ins token.
 struct IssueServiceTokenCommand: AsyncCommand {
   struct Signature: CommandSignature {
     @Option(name: "resource", short: "r", help: "UUID of the resource this token may write to.")
     var resource: String?
+
+    @Flag(name: "sign-ins", help: "Issue the token that posts the portal's daily sign-ins.")
+    var signIns: Bool
 
     @Option(name: "label", short: "l", help: "Deployment name, e.g. 'prod-inference'.")
     var label: String?
@@ -96,9 +99,6 @@ struct IssueServiceTokenCommand: AsyncCommand {
   func run(using context: CommandContext, signature: Signature) async throws {
     let application = context.application
 
-    guard let raw = signature.resource, let resourceID = UUID(uuidString: raw) else {
-      throw ConfigError.missing("--resource (a resource UUID)")
-    }
     guard let label = signature.label, !label.isEmpty else {
       throw ConfigError.missing("--label")
     }
@@ -108,20 +108,31 @@ struct IssueServiceTokenCommand: AsyncCommand {
       keys: application.serviceTokenKeys,
       activeKid: application.activeSigningKid,
     )
-    let issued = try await issuer.mint(
-      resourceID: resourceID,
-      label: label,
-      lifetimeInDays: signature.expiresInDays,
-    )
+    let issued: ServiceTokenIssuer.Issued
+    let endpoint: String
+    if signature.signIns {
+      guard signature.resource == nil else {
+        throw ConfigError.unsupported(name: "--resource", value: "with --sign-ins")
+      }
+      issued = try await issuer.mintSignIns(label: label, lifetimeInDays: signature.expiresInDays)
+      endpoint = "/api/logins"
+    } else {
+      guard let raw = signature.resource, let resourceID = UUID(uuidString: raw) else {
+        throw ConfigError.missing("--resource (a resource UUID), or --sign-ins")
+      }
+      issued = try await issuer.mint(
+        resourceID: resourceID, label: label, lifetimeInDays: signature.expiresInDays)
+      endpoint = "/api/resources/\(resourceID)/metrics"
+    }
 
     // Printed to the console, never logged: the logger ships to Slack and to wherever the
     // cluster collects stdout as structured records.
     context.console.warning("Token for '\(label)' — shown once, there is no recovery path:")
     context.console.print(issued.token)
     context.console.info("")
-    context.console.info("Endpoint: /api/resources/\(resourceID)/metrics")
+    context.console.info("Endpoint: \(endpoint)")
     context.console.info("Expires:  \(issued.record.expiresAt)")
-    context.console.info("Any previous token for this resource has been revoked.")
+    context.console.info("The token it replaces, if any, has been revoked.")
   }
 }
 
@@ -191,7 +202,8 @@ struct ListServiceTokensCommand: AsyncCommand {
         }
 
       context.console.print(
-        "\(record.label)  resource=\(record.$resource.id)  jti=\(record.jti)  \(state)")
+        "\(record.label)  \(record.$resource.id.map { "resource=\($0)" } ?? "sign-ins")  "
+          + "jti=\(record.jti)  \(state)")
     }
   }
 }

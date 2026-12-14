@@ -26,7 +26,7 @@ service* also accepts the service token issued for that resource.
 | GET | `/api/insights/series` | Public | The above, plus `type` (required), `bucket` (`day` or `week`), `groupBy` (`none` or `platform`) |
 | GET | `/api/insights/visits` | Public | `from`, `to`, `service` (a portal id). Daily visits per portal service, zero-filled from the day it was listed. Google, GitHub and ORCID sign-ins are left out |
 | GET | `/api/insights/visits/organizations` | Public | `from`, `to`, `service`. Signed-in visits per organization, with the services behind each, and totals per type. Google, GitHub and ORCID sign-ins are left out. Every organization is named, for every reader |
-| GET | `/api/insights/logins` | Public | `from`, `to`, `resourceID`, `groupBy` (`kind` or `source`). Sources, or kinds, under five people a day are folded into `other`. Google, GitHub and ORCID sign-ins are left out |
+| GET | `/api/insights/logins` | Public | `from`, `to`, `groupBy` (`kind` or `source`). Sources, or kinds, under five people a day are folded into `other`. Google, GitHub and ORCID sign-ins are left out |
 | GET | `/api/insights/resources` | Public | The above range filters, plus `sort` (metric id, default `stars`), `order` (`desc` or `asc`), `limit` (1–500, default 50), `offset`, `kind` |
 
 `to` defaults to today, and a later day counts as today. `from` defaults to 90 days before `to`. A
@@ -60,7 +60,7 @@ range may span at most 3,653 days (ten years).
 | GET | `/api/metrics` | Public | `resourceID`, `type`, `limit` (1–1000, default 1000). The newest readings, returned oldest first |
 | POST | `/api/metrics` | Admin | `resourceID`, `type`, `reading` (0 or more). Not a lifetime type |
 | POST | `/api/resources/{id}/metrics` | Admin or service | `type`, `reading`. 60 requests a minute per service token |
-| POST | `/api/resources/{id}/logins` | Admin or service | `day`, `sources` (`kind`, `name`, `logins`, `uniqueUsers`). Only the resource in `LOGIN_RESOURCE_ID`, else `403`. Replaces the day. Body up to 1 MB. 60 requests a minute per service token. `200`, or `400` naming the broken rule, `409` when two posts for one day race. A second post for a day waits for the first, then replaces it |
+| POST | `/api/logins` | Admin or sign-ins token | `day`, `sources` (`kind`, `name`, `logins`, `uniqueUsers`). A metrics token gets `403`. Replaces the day. Body up to 1 MB. 60 requests a minute per service token. `200`, or `400` naming the broken rule, `409` when two posts for one day race. A second post for a day waits for the first, then replaces it |
 | GET | `/api/metrics/{id}` | Public | |
 | PATCH | `/api/metrics/{id}` | Admin | `reading`, `type` |
 | DELETE | `/api/metrics/{id}` | Admin | |
@@ -80,7 +80,7 @@ A recorded, corrected or deleted reading of a windowed type also moves its lifet
 | POST | `/api/admins` | Admin | `username`. `409` if already an administrator |
 | DELETE | `/api/admins/{id}` | Admin | `403` for the root administrator |
 | GET | `/api/service-tokens` | Admin | Every token issued, without values |
-| POST | `/api/service-tokens` | Admin | `resourceID`, `label`, `expiresInDays` (1–365, default 90). Returns the token once |
+| POST | `/api/service-tokens` | Admin | `purpose` (`metrics`, the default, or `logins`), `resourceID` (metrics only), `label`, `expiresInDays` (1–365, default 90). Returns the token once |
 | POST | `/api/service-tokens/{id}/revoke` | Admin | |
 | POST | `/api/service-tokens/rotate-key` | Admin | Returns the new `activeKid` |
 | GET | `/api/admin/queues` | Admin | Queue depth and scheduler heartbeat |
@@ -88,7 +88,6 @@ A recorded, corrected or deleted reading of a windowed type also moves its lifet
 | DELETE | `/api/admin/failures/:failureID` | Admin | Permanently dismiss one failure |
 | DELETE | `/api/admin/failures` | Admin | Permanently clear all recorded failures |
 | GET | `/api/admin/watermarks` | Admin | |
-| GET | `/api/admin/logins` | Admin | `resourceID`: the resource in `LOGIN_RESOURCE_ID`, or null |
 | GET | `/api/admin/audit` | Admin | `limit` (1–500, default 100). Administrators' writes, newest first: who, method, route, path and status. Never request bodies |
 
 ## Outside `/api`

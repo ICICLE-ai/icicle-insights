@@ -194,7 +194,9 @@ struct OrganizationControllerTests {
   // MARK: - Organization list
 
   @Test
-  func `Imports normalize domains, replace by domain and refuse providers and suffixes`() async throws {
+  func `Imports normalize domains, replace by domain and refuse providers and suffixes`()
+    async throws
+  {
     try await withVisitsApp { app in
       let first: [Organization.Write] = [
         .init(domain: "cse.osu.edu", name: "OSU", type: .academia),

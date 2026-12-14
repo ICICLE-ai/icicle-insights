@@ -20,8 +20,12 @@ struct WebhookToken: JWTPayload {
   let issuedAt: IssuedAtClaim
   let expiration: ExpirationClaim
 
-  /// The single resource this token may post metrics for.
-  let resourceID: UUID
+  /// The single resource a metrics token may post for. Absent from a sign-ins token.
+  let resourceID: UUID?
+
+  /// What the token may post. Absent from tokens issued before sign-ins tokens existed, which are
+  /// all metrics tokens.
+  let purpose: ServiceTokenPurpose?
 
   enum CodingKeys: String, CodingKey {
     case issuer = "iss"
@@ -29,6 +33,7 @@ struct WebhookToken: JWTPayload {
     case issuedAt = "iat"
     case expiration = "exp"
     case resourceID = "insights/resource_id"
+    case purpose = "insights/purpose"
   }
 
   /// Identifies this server as the issuer.

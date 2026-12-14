@@ -20,23 +20,18 @@ struct LoginControllerTests {
     .init(kind: kind, name: name, logins: logins, uniqueUsers: uniqueUsers)
   }
 
-  /// The portal's service resource, named as `LOGIN_RESOURCE_ID`, and a webhook token for it.
-  private func portal(on app: Application) async throws -> (UUID, String) {
-    let account = try await makeAccount(on: app.db)
-    let resource = try await makeResource(
-      on: app.db, accountID: try account.requireID(), name: "portal", type: .service)
-    let resourceID = try resource.requireID()
-    app.loginResourceID = resourceID
-    return (resourceID, try await issueWebhookToken(on: app, resourceID: resourceID).token)
+  /// The sign-ins token, which belongs to no resource.
+  private func signInsToken(on app: Application) async throws -> String {
+    try await issueSignInsToken(on: app).token
   }
 
   private func post(
-    _ report: LoginDayReport, to resourceID: UUID, token: String, on app: Application,
+    _ report: LoginDayReport, token: String, on app: Application,
     expect status: HTTPStatus = .ok,
   ) async throws {
     try await app.testing().test(
       .POST,
-      "api/resources/\(resourceID)/logins",
+      "api/logins",
       headers: bearer(token),
       beforeRequest: { req in try req.content.encode(report) },
       afterResponse: { res async throws in #expect(res.status == status) },
@@ -48,7 +43,7 @@ struct LoginControllerTests {
   @Test
   func `A post stores the day and answers with its totals`() async throws {
     try await withInsightsApp { app in
-      let (resourceID, token) = try await portal(on: app)
+      let token = try await signInsToken(on: app)
       let report = LoginDayReport(
         day: day(1),
         sources: [
@@ -58,7 +53,7 @@ struct LoginControllerTests {
 
       try await app.testing().test(
         .POST,
-        "api/resources/\(resourceID)/logins",
+        "api/logins",
         headers: bearer(token),
         beforeRequest: { req in try req.content.encode(report) },
         afterResponse: { res async throws in
@@ -81,14 +76,14 @@ struct LoginControllerTests {
   @Test
   func `Resending a day replaces it rather than adding to it`() async throws {
     try await withInsightsApp { app in
-      let (resourceID, token) = try await portal(on: app)
+      let token = try await signInsToken(on: app)
       let first = LoginDayReport(
         day: day(1), sources: [count(.tacc, "TACC", 20, 14), count(.social, "ORCID", 3, 2)])
       let second = LoginDayReport(day: day(1), sources: [count(.tacc, "TACC", 22, 15)])
 
-      try await post(first, to: resourceID, token: token, on: app)
-      try await post(first, to: resourceID, token: token, on: app)
-      try await post(second, to: resourceID, token: token, on: app)
+      try await post(first, token: token, on: app)
+      try await post(first, token: token, on: app)
+      try await post(second, token: token, on: app)
 
       let rows = try await LoginSourceDaily.query(on: app.db).all()
       #expect(rows.count == 1)
@@ -102,8 +97,8 @@ struct LoginControllerTests {
   @Test
   func `An empty day is recorded as reported`() async throws {
     try await withInsightsApp { app in
-      let (resourceID, token) = try await portal(on: app)
-      try await post(.init(day: day(2), sources: []), to: resourceID, token: token, on: app)
+      let token = try await signInsToken(on: app)
+      try await post(.init(day: day(2), sources: []), token: token, on: app)
 
       #expect(try await LoginSourceDaily.query(on: app.db).count() == 0)
       #expect(try await LoginDay.query(on: app.db).count() == 1)
@@ -111,82 +106,75 @@ struct LoginControllerTests {
   }
 
   @Test
-  func `A token scoped elsewhere is refused`() async throws {
+  func `A metrics token cannot post sign-ins`() async throws {
     try await withInsightsApp { app in
-      let (_, token) = try await portal(on: app)
-      let account = try await makeAccount(on: app.db, name: "other")
-      let other = try await makeResource(
-        on: app.db, accountID: try account.requireID(), name: "other", type: .service)
-
-      try await post(
-        .init(day: day(1), sources: [count(.tacc, "TACC", 1, 1)]),
-        to: try other.requireID(), token: token, on: app, expect: .forbidden)
-      #expect(try await LoginDay.query(on: app.db).count() == 0)
-    }
-  }
-
-  @Test
-  func `Another service's own token cannot post sign-ins`() async throws {
-    try await withInsightsApp { app in
-      _ = try await portal(on: app)
       let account = try await makeAccount(on: app.db, name: "team")
       let service = try await makeResource(
         on: app.db, accountID: try account.requireID(), name: "team", type: .service)
-      let serviceID = try service.requireID()
-      // A token for its own resource passes the scope check: only LOGIN_RESOURCE_ID stops it.
-      let token = try await issueWebhookToken(on: app, resourceID: serviceID).token
+      // A valid credential, but issued to report one resource: sign-ins would let it put any
+      // text on the public chart.
+      let token = try await issueWebhookToken(on: app, resourceID: try service.requireID()).token
 
       try await post(
         .init(day: day(1), sources: [count(.institution, "Anything at all", 99_999, 99_999)]),
-        to: serviceID, token: token, on: app, expect: .forbidden)
+        token: token, on: app, expect: .forbidden)
       #expect(try await LoginDay.query(on: app.db).count() == 0)
     }
   }
 
   @Test
-  func `A name too long for the database is a 400, not a retry`() async throws {
+  func `A sign-ins token cannot post metrics`() async throws {
     try await withInsightsApp { app in
-      let (resourceID, token) = try await portal(on: app)
-      // 150 characters as a reader counts them, 300 code points as PostgreSQL does.
-      let name = String(repeating: "e\u{0301}", count: 150)
-      try await post(
-        .init(day: day(1), sources: [count(.institution, name, 5, 5)]),
-        to: resourceID, token: token, on: app, expect: .badRequest)
-    }
-  }
+      let token = try await signInsToken(on: app)
+      let account = try await makeAccount(on: app.db, name: "team")
+      let service = try await makeResource(
+        on: app.db, accountID: try account.requireID(), name: "team", type: .service)
 
-  @Test
-  func `Admins can see which resource takes sign-ins`() async throws {
-    try await withInsightsApp { app in
-      let (resourceID, _) = try await portal(on: app)
       try await app.testing().test(
-        .GET, "api/admin/logins", headers: app.adminAuth,
-        afterResponse: { res async throws in
-          #expect(try res.content.decode(LoginSettings.self).resourceID == resourceID)
-        },
-      )
-      try await app.testing().test(
-        .GET, "api/admin/logins", headers: app.userAuth,
+        .POST, "api/resources/\(try service.requireID())/metrics",
+        headers: bearer(token),
+        beforeRequest: { req in try req.content.encode(["metrics": [String]()]) },
         afterResponse: { res async throws in #expect(res.status == .forbidden) },
       )
     }
   }
 
   @Test
-  func `Only a service resource takes sign-ins`() async throws {
+  func `An anonymous post is refused`() async throws {
     try await withInsightsApp { app in
-      let account = try await makeAccount(on: app.db)
-      let model = try await makeResource(on: app.db, accountID: try account.requireID())
-      let report = LoginDayReport(day: day(1), sources: [count(.tacc, "TACC", 1, 1)])
-
-      // Tokens are minted for services only, so an admin is the one caller who can aim here.
       try await app.testing().test(
-        .POST,
-        "api/resources/\(try model.requireID())/logins",
-        headers: app.adminAuth,
-        beforeRequest: { req in try req.content.encode(report) },
-        afterResponse: { res async throws in #expect(res.status == .badRequest) },
+        .POST, "api/logins",
+        beforeRequest: { req in
+          try req.content.encode(LoginDayReport(day: day(1), sources: []))
+        },
+        afterResponse: { res async throws in #expect(res.status == .unauthorized) },
       )
+      #expect(try await LoginDay.query(on: app.db).count() == 0)
+    }
+  }
+
+  @Test
+  func `Issuing a sign-ins token revokes the previous one`() async throws {
+    try await withInsightsApp { app in
+      let first = try await issueSignInsToken(on: app)
+      let second = try await issueSignInsToken(on: app)
+
+      try await post(
+        .init(day: day(1), sources: []), token: first.token, on: app, expect: .unauthorized)
+      try await post(.init(day: day(1), sources: []), token: second.token, on: app)
+      #expect(first.record.resource == nil)
+    }
+  }
+
+  @Test
+  func `A name too long for the database is a 400, not a retry`() async throws {
+    try await withInsightsApp { app in
+      let token = try await signInsToken(on: app)
+      // 150 characters as a reader counts them, 300 code points as PostgreSQL does.
+      let name = String(repeating: "e\u{0301}", count: 150)
+      try await post(
+        .init(day: day(1), sources: [count(.institution, name, 5, 5)]),
+        token: token, on: app, expect: .badRequest)
     }
   }
 
@@ -247,11 +235,11 @@ struct LoginControllerTests {
   @Test
   func `The series fills reported days with zero and leaves the rest out`() async throws {
     try await withInsightsApp { app in
-      let (resourceID, token) = try await portal(on: app)
+      let token = try await signInsToken(on: app)
       try await post(
         .init(day: day(3), sources: [count(.tacc, "TACC", 20, 14)]),
-        to: resourceID, token: token, on: app)
-      try await post(.init(day: day(2), sources: []), to: resourceID, token: token, on: app)
+        token: token, on: app)
+      try await post(.init(day: day(2), sources: []), token: token, on: app)
 
       try await app.testing().test(
         .GET, "api/insights/logins?from=\(day(5))&to=\(day(0))",
@@ -272,7 +260,7 @@ struct LoginControllerTests {
     async throws
   {
     try await withInsightsApp { app in
-      let (resourceID, token) = try await portal(on: app)
+      let token = try await signInsToken(on: app)
       try await post(
         .init(
           day: day(1),
@@ -281,7 +269,7 @@ struct LoginControllerTests {
             count(.institution, "Tiny College", 2, 1),
             count(.social, "ORCID", 6, 4),
           ]),
-        to: resourceID, token: token, on: app)
+        token: token, on: app)
 
       try await app.testing().test(
         .GET, "api/insights/logins?from=\(day(3))&groupBy=source",
@@ -306,7 +294,7 @@ extension LoginControllerTests {
   @Test
   func `By kind, a kind under five people a day folds into other`() async throws {
     try await withInsightsApp { app in
-      let (resourceID, token) = try await portal(on: app)
+      let token = try await signInsToken(on: app)
       try await post(
         .init(
           day: day(1),
@@ -314,7 +302,7 @@ extension LoginControllerTests {
             count(.institution, "The Ohio State University", 30, 12),
             count(.tacc, "TACC", 3, 2),
           ]),
-        to: resourceID, token: token, on: app)
+        token: token, on: app)
 
       try await app.testing().test(
         .GET, "api/insights/logins?from=\(day(3))&groupBy=kind",
@@ -333,13 +321,13 @@ extension LoginControllerTests {
   @Test
   func `A resent day with different sources replaces the first`() async throws {
     try await withInsightsApp { app in
-      let (resourceID, token) = try await portal(on: app)
+      let token = try await signInsToken(on: app)
       try await post(
         .init(day: day(1), sources: [count(.tacc, "TACC", 20, 14)]),
-        to: resourceID, token: token, on: app)
+        token: token, on: app)
       try await post(
         .init(day: day(1), sources: [count(.institution, "The Ohio State University", 9, 6)]),
-        to: resourceID, token: token, on: app)
+        token: token, on: app)
 
       let rows = try await LoginSourceDaily.query(on: app.db).all()
       #expect(rows.map(\.logins) == [9])

@@ -256,6 +256,15 @@ func issueWebhookToken(
   )
 }
 
+/// Issues the sign-ins token through the real issuer.
+func issueSignInsToken(
+  on app: Application, label: String = "tapis-sign-ins"
+) async throws -> ServiceTokenIssuer.Issued {
+  try await ServiceTokenIssuer(
+    db: app.db, keys: app.serviceTokenKeys, activeKid: app.activeSigningKid
+  ).mintSignIns(label: label)
+}
+
 /// Signs a webhook token directly, bypassing the issuer, so a test can produce one that no
 /// legitimate path would: expired, foreign-issuer, or signed with the wrong key.
 func signWebhookToken(
@@ -276,6 +285,8 @@ func signWebhookToken(
       issuedAt: .init(value: Date()),
       expiration: .init(value: expires),
       resourceID: resourceID,
+      // Without a purpose claim, like every token issued before sign-ins tokens existed.
+      purpose: nil,
     ),
     kid: .init(string: testSigningKid),
   )

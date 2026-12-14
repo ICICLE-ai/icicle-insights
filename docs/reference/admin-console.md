@@ -117,19 +117,21 @@ resets both. Columns:
 
 ## Service tokens
 
-*Let a deployed service post metrics for its own resource.* Columns: **Label**, **Service**,
-**Status** (*Active*, *Expired* or *Revoked …*), **Expires**.
+*Let a deployed service post metrics for its own resource, or Tapis post the portal's daily
+sign-ins.* Columns: **Label**, **Service** (*Sign-ins* for the sign-ins token), **Status**
+(*Active*, *Expired* or *Revoked …*), **Expires**.
 
 | Control | Fields or effect |
 |---|---|
 | **Issue token** | **Service** (a resource of kind *service*), **Deployment label**, **Lifetime in days** (1–365, default 90). The token is shown once with **Copy token**. Disabled until a service resource exists |
+| **Issue sign-ins token** | **Deployment label**, **Lifetime in days**. Belongs to no resource. Tapis posts daily sign-ins to `/api/logins` with it |
 | **Revoke token** | The service gets 401 on its next request. Blocked with *Already inactive* |
 | **Rotate signing key** | New tokens use a new key. Existing tokens keep working until they expire |
 
-Issuing a token for a service revokes its previous one.
+Issuing a token for a service revokes its previous one. Issuing a sign-ins token revokes the
+previous sign-ins token.
 
-A line above the table names the service whose token may post daily sign-in counts, from
-`LOGIN_RESOURCE_ID`. When it is unset, the line says no resource takes them.
+A line above the table says whether an active sign-ins token exists.
 
 ## Portal services
 

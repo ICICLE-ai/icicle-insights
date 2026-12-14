@@ -64,14 +64,18 @@
 		const due = (at: string | null | undefined) => !!at && Date.parse(at) - now < SOON;
 		const newest = new Map<string, ServiceToken>();
 		for (const token of tokens) {
-			if (token.revokedAt || !token.resourceID) continue;
-			const key = token.resourceID.toLowerCase();
+			if (token.revokedAt) continue;
+			// The sign-ins token belongs to no resource; it is one credential of its own.
+			const key = token.resourceID?.toLowerCase() ?? (token.purpose === 'logins' ? 'sign-ins' : '');
+			if (!key) continue;
 			const held = newest.get(key);
 			if (!held || Date.parse(token.createdAt ?? '') > Date.parse(held.createdAt ?? ''))
 				newest.set(key, token);
 		}
 		const serviceName = (id: string) =>
-			resources.find((r) => r.id?.toLowerCase() === id)?.name ?? 'Unknown service';
+			id === 'sign-ins'
+				? 'Sign-ins'
+				: (resources.find((r) => r.id?.toLowerCase() === id)?.name ?? 'Unknown service');
 		return [
 			...vaults
 				.filter((v) => due(v.expiresAt))

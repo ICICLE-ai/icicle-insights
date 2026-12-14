@@ -75,15 +75,30 @@ struct ServiceTokenController: RouteCollection {
   func create(req: Request) async throws -> Response {
     let payload = try req.content.decode(ServiceToken.Create.self)
 
-    let issued = try await issuer(for: req).mint(
-      resourceID: payload.resourceID,
-      label: payload.label,
-      lifetimeInDays: payload.expiresInDays,
-    )
+    let issued: ServiceTokenIssuer.Issued
+    let endpoint: String
+    switch payload.purpose ?? .metrics {
+    case .metrics:
+      guard let resourceID = payload.resourceID else {
+        throw Abort(.badRequest, reason: "'resourceID' is required for a metrics token.")
+      }
+      issued = try await issuer(for: req).mint(
+        resourceID: resourceID, label: payload.label, lifetimeInDays: payload.expiresInDays)
+      endpoint = "/api/resources/\(resourceID)/metrics"
+    case .logins:
+      // Refused rather than ignored: a caller who sent one expects the token to be bound to it.
+      guard payload.resourceID == nil else {
+        throw Abort(
+          .badRequest, reason: "A sign-ins token belongs to no resource. Omit 'resourceID'.")
+      }
+      issued = try await issuer(for: req).mintSignIns(
+        label: payload.label, lifetimeInDays: payload.expiresInDays)
+      endpoint = "/api/logins"
+    }
 
     let minted = ServiceToken.Minted(
       token: issued.token,
-      endpoint: "/api/resources/\(payload.resourceID)/metrics",
+      endpoint: endpoint,
       serviceToken: issued.record.toPublic(),
     )
 

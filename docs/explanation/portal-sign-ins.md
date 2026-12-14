@@ -42,17 +42,21 @@ show a count the source view had hidden.
 A source can be named on a busy day and folded on a quiet one. Its line then drops on the quiet
 day while *Other* rises by the same amount. The total stays right.
 
-The rule applies to each resource's row. With every resource shown together, a source with three
-people on each of two resources is folded both times, though six people used it.
-
 Google, GitHub and ORCID sign-ins are stored but never read back. They are left out before any
 folding, so they do not swell *Other* either.
 
-## Only the portal may post
+## Only the sign-ins token may post
 
-A service token names one resource, and the same kind of token posts metrics. So the scope alone
-would let any service's token write sign-ins, and put any text on the public chart.
-`LOGIN_RESOURCE_ID` names the one resource that takes them. Unset, none does.
+Sign-ins describe the portal as a whole, so they belong to no resource. They are posted with a
+token of their own, issued under **Service tokens** with **Issue sign-ins token**.
+
+A metrics token is refused even though it is a valid credential. It was issued to report one
+resource, and sign-ins would let it put any text on the public chart. The sign-ins token is
+refused on the metrics route for the same reason.
+
+An earlier design filed sign-ins under a portal resource named by `LOGIN_RESOURCE_ID`. Every
+resource is collected from its account's platform, and the portal has nothing to collect, so that
+resource failed every sweep.
 
 ## People are counted per source
 

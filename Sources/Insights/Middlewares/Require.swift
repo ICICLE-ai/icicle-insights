@@ -45,7 +45,16 @@ struct Require: AsyncMiddleware {
       return false
     }
 
-    return client.resourceID == path
+    return client.purpose == .metrics && client.resourceID == path
+  }
+
+  /// An admin, or a sign-ins token.
+  ///
+  /// A metrics token is refused even though it is a valid credential: it was issued to report one
+  /// resource, and sign-ins put any text the caller chooses on the public chart.
+  static let signIns = Require(name: "signIns") { request in
+    if Require.admin.satisfiedBy(request) { return true }
+    return request.auth.get(ServiceClient.self)?.purpose == .logins
   }
 
   /// Marks a request that passed a requirement, so ``AdminAuditMiddleware`` can tell a change made

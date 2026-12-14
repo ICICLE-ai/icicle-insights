@@ -52,7 +52,7 @@ final class LoginSource: Model, @unchecked Sendable {
   }
 }
 
-/// One source's counts for one resource on one UTC day.
+/// One source's counts for one UTC day, across the whole portal.
 ///
 /// A day's rows are replaced as a whole on every post for that day, so a resend corrects rather
 /// than adds. Counts only: nothing here can name a person.
@@ -61,9 +61,6 @@ final class LoginSourceDaily: Model, @unchecked Sendable {
 
   @ID(key: .id)
   var id: UUID?
-
-  @Parent(key: "resource_id")
-  var resource: Resource
 
   @Parent(key: "source_id")
   var source: LoginSource
@@ -86,11 +83,9 @@ final class LoginSourceDaily: Model, @unchecked Sendable {
   init() {}
 
   init(
-    id: UUID? = nil, resourceID: Resource.IDValue, sourceID: LoginSource.IDValue, day: Date,
-    logins: Int, uniqueUsers: Int,
+    id: UUID? = nil, sourceID: LoginSource.IDValue, day: Date, logins: Int, uniqueUsers: Int,
   ) {
     self.id = id
-    $resource.id = resourceID
     $source.id = sourceID
     self.day = day
     self.logins = logins
@@ -98,7 +93,7 @@ final class LoginSourceDaily: Model, @unchecked Sendable {
   }
 }
 
-/// A day Tapis has reported for a resource, with or without any sign-ins.
+/// A day Tapis has reported, with or without any sign-ins.
 ///
 /// What separates a quiet day from a missing one. A day with no `LoginSourceDaily` rows is zero
 /// when it has a row here and unknown when it does not, and the dashboard draws the two
@@ -108,9 +103,6 @@ final class LoginDay: Model, @unchecked Sendable {
 
   @ID(key: .id)
   var id: UUID?
-
-  @Parent(key: "resource_id")
-  var resource: Resource
 
   /// The UTC calendar day, stored as a PostgreSQL `date`.
   @Field(key: "day")
@@ -122,9 +114,8 @@ final class LoginDay: Model, @unchecked Sendable {
 
   init() {}
 
-  init(id: UUID? = nil, resourceID: Resource.IDValue, day: Date, reportedAt: Date) {
+  init(id: UUID? = nil, day: Date, reportedAt: Date) {
     self.id = id
-    $resource.id = resourceID
     self.day = day
     self.reportedAt = reportedAt
   }
