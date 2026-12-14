@@ -11,6 +11,8 @@
 	import FormSheet from '#lib/components/admin/form-sheet.svelte';
 	import ResourcePicker from '#lib/components/admin/resource-picker.svelte';
 	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import SortHeader from '#lib/components/admin/sort-header.svelte';
+	import TableToolbar from '#lib/components/admin/table-toolbar.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import { adminApi } from '#lib/admin/api.ts';
 	import type { PortalService } from '#lib/api/types.ts';
@@ -18,6 +20,7 @@
 	import { formatDate, pluralize } from '#lib/format.ts';
 	import { PORTAL_ID, entryToLine, parsePortalServiceList } from '#lib/portal-services.ts';
 	import { query } from '#lib/query.svelte.ts';
+	import { TableControls } from '#lib/table-controls.svelte.ts';
 
 	/**
 	 * The services the portal may report visits for. A visit naming anything else is refused, so
@@ -72,6 +75,49 @@
 		id
 			? (data.data?.resources.find((r) => r.id?.toLowerCase() === id.toLowerCase())?.name ?? '—')
 			: '—';
+
+	const table = new TableControls<PortalService>({
+		search: (s) => `${s.name} ${s.portalID} ${resourceName(s.resourceID)}`,
+		columns: {
+			name: { value: (s) => s.name },
+			portalID: { value: (s) => s.portalID },
+			resource: { value: (s) => (s.resourceID ? resourceName(s.resourceID) : null) },
+			signedOut: { value: (s) => (s.isPublic ? 'Counted' : 'Refused') },
+			lastVisit: {
+				value: (s) => {
+					const day = activityOf(s.portalID)?.lastVisitDay;
+					return day ? new Date(day) : null;
+				},
+				firstDirection: 'desc'
+			},
+			today: { value: (s) => activityOf(s.portalID)?.todayOpened ?? 0, firstDirection: 'desc' },
+			since: { value: (s) => (s.createdAt ? new Date(s.createdAt) : null), firstDirection: 'desc' }
+		},
+		defaultSort: { key: 'name', direction: 'asc' },
+		filters: [
+			{
+				key: 'signedOut',
+				label: 'Signed-out visits',
+				allLabel: 'Public and private',
+				options: [
+					{ value: 'public', label: 'Public pages' },
+					{ value: 'private', label: 'Signed-in only' }
+				],
+				value: (s) => (s.isPublic ? 'public' : 'private')
+			},
+			{
+				key: 'activity',
+				label: 'Activity',
+				allLabel: 'Any activity',
+				options: [
+					{ value: 'visited', label: 'Visited' },
+					{ value: 'never', label: 'No visits yet' }
+				],
+				value: (s) => (activityOf(s.portalID)?.lastVisitDay ? 'visited' : 'never')
+			}
+		]
+	});
+	const rows = $derived(table.apply(data.data?.services ?? []));
 </script>
 
 <div class="flex flex-col gap-5">
@@ -95,23 +141,30 @@
 	{:else if !data.data}
 		<Skeleton class="h-40 rounded-xl" />
 	{:else}
+		<TableToolbar
+			controls={table}
+			label="portal services"
+			placeholder="Search by name, portal id or resource"
+			shown={rows.length}
+			total={data.data.services.length}
+		/>
 		<TableViewport label="Portal services" class="rounded-xl bg-card">
 			<table class="w-full min-w-[780px] text-sm">
 				<caption class="sr-only">Portal services</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Name</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Portal id</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Resource</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Signed-out visits</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Last visit</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Today</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Counted since</th>
+						<SortHeader controls={table} key="name" label="Name" />
+						<SortHeader controls={table} key="portalID" label="Portal id" />
+						<SortHeader controls={table} key="resource" label="Resource" />
+						<SortHeader controls={table} key="signedOut" label="Signed-out visits" />
+						<SortHeader controls={table} key="lastVisit" label="Last visit" />
+						<SortHeader controls={table} key="today" label="Today" align="right" />
+						<SortHeader controls={table} key="since" label="Counted since" align="right" />
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each data.data.services as service (service.id)}
+					{#each rows as service (service.id)}
 						<tr class="border-t">
 							<td class="px-4 py-2 font-medium whitespace-nowrap">{service.name}</td>
 							<td class="px-4 py-2 font-mono text-xs whitespace-nowrap">{service.portalID}</td>
@@ -154,7 +207,9 @@
 					{:else}
 						<tr>
 							<td colspan="8" class="px-4 py-8 text-center text-muted-foreground">
-								No services yet. Add each TapisUI service id the portal registers.
+								{table.narrowed
+									? 'Nothing matches.'
+									: 'No services yet. Add each TapisUI service id the portal registers.'}
 							</td>
 						</tr>
 					{/each}

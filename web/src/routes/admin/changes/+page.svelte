@@ -2,13 +2,15 @@
 	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { RefreshCw } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import SortHeader from '#lib/components/admin/sort-header.svelte';
+	import TableToolbar from '#lib/components/admin/table-toolbar.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import { adminApi } from '#lib/admin/api.ts';
 	import type { AdminAuditEvent } from '#lib/api/types.ts';
 	import { formatDate, formatRelative } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
+	import { TableControls } from '#lib/table-controls.svelte.ts';
 
 	/**
 	 * Who changed what, and when: every write an administrator made through the API.
@@ -18,13 +20,53 @@
 	 */
 	const data = query(() => adminApi.audit(500));
 
-	let filter = $state('');
-	const rows = $derived(
-		(data.data ?? []).filter((e) =>
-			// The Action column's words too, so "Removed" finds what the table calls removed.
-			`${e.actor} ${action(e)} ${e.method} ${e.path}`.toLowerCase().includes(filter.toLowerCase())
-		)
-	);
+	const areaOf = (event: AdminAuditEvent) =>
+		(event.route.split('/').filter(Boolean)[1] ?? event.route).replaceAll('-', ' ');
+
+	const table = new TableControls<AdminAuditEvent>({
+		// The Action column's words too, so "Removed" finds what the table calls removed.
+		search: (e) => `${e.actor} ${action(e)} ${e.method} ${e.path}`,
+		columns: {
+			when: { value: (e) => (e.createdAt ? new Date(e.createdAt) : null), firstDirection: 'desc' },
+			who: { value: (e) => e.actor },
+			action: { value: action },
+			path: { value: (e) => e.path },
+			result: { value: (e) => e.status, firstDirection: 'desc' }
+		},
+		defaultSort: { key: 'when', direction: 'desc' },
+		get filters() {
+			const events = data.data ?? [];
+			const people = [...new Set(events.map((e) => e.actor))].sort((a, b) => a.localeCompare(b));
+			const areas = [...new Set(events.map(areaOf))].sort((a, b) => a.localeCompare(b));
+			return [
+				{
+					key: 'who',
+					label: 'Who',
+					allLabel: 'Everyone',
+					options: people.map((p) => ({ value: p, label: p })),
+					value: (e: AdminAuditEvent) => e.actor
+				},
+				{
+					key: 'area',
+					label: 'Area',
+					allLabel: 'Every area',
+					options: areas.map((a) => ({ value: a, label: a[0].toUpperCase() + a.slice(1) })),
+					value: areaOf
+				},
+				{
+					key: 'result',
+					label: 'Result',
+					allLabel: 'Any result',
+					options: [
+						{ value: 'done', label: 'Done' },
+						{ value: 'refused', label: 'Refused' }
+					],
+					value: (e: AdminAuditEvent) => (e.status >= 400 ? 'refused' : 'done')
+				}
+			];
+		}
+	});
+	const rows = $derived(table.apply(data.data ?? []));
 
 	const VERBS: Record<string, string> = {
 		POST: 'Added',
@@ -35,8 +77,7 @@
 
 	/** "Added · resources", read from the route's first segment after `/api`. */
 	function action(event: AdminAuditEvent): string {
-		const area = event.route.split('/').filter(Boolean)[1] ?? event.route;
-		return `${VERBS[event.method] ?? event.method} · ${area.replaceAll('-', ' ')}`;
+		return `${VERBS[event.method] ?? event.method} · ${areaOf(event)}`;
 	}
 </script>
 
@@ -58,22 +99,23 @@
 	{:else if !data.data}
 		<Skeleton class="h-96 rounded-xl" />
 	{:else}
-		<Input
-			class="max-w-sm"
-			placeholder="Filter by person, action or path"
-			aria-label="Filter changes"
-			bind:value={filter}
+		<TableToolbar
+			controls={table}
+			label="changes"
+			placeholder="Search by person, action or path"
+			shown={rows.length}
+			total={data.data.length}
 		/>
 		<TableViewport label="Administrators' changes" class="rounded-xl bg-card">
 			<table class="w-full min-w-[720px] text-sm">
-				<caption class="sr-only">Administrators' changes, newest first</caption>
+				<caption class="sr-only">Administrators' changes</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-4 py-2 text-left font-medium">When</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Who</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Action</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Path</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Result</th>
+						<SortHeader controls={table} key="when" label="When" />
+						<SortHeader controls={table} key="who" label="Who" />
+						<SortHeader controls={table} key="action" label="Action" />
+						<SortHeader controls={table} key="path" label="Path" />
+						<SortHeader controls={table} key="result" label="Result" align="right" />
 					</tr>
 				</thead>
 				<tbody>
@@ -104,7 +146,7 @@
 					{:else}
 						<tr>
 							<td colspan="5" class="px-4 py-10 text-center text-muted-foreground">
-								{filter ? 'No changes match.' : 'No changes recorded yet.'}
+								{table.narrowed ? 'No changes match.' : 'No changes recorded yet.'}
 							</td>
 						</tr>
 					{/each}

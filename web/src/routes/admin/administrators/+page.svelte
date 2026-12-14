@@ -9,18 +9,32 @@
 	import Field from '#lib/components/admin/field.svelte';
 	import FormSheet from '#lib/components/admin/form-sheet.svelte';
 	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import SortHeader from '#lib/components/admin/sort-header.svelte';
+	import TableToolbar from '#lib/components/admin/table-toolbar.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import { adminApi } from '#lib/admin/api.ts';
 	import type { Admin } from '#lib/api/types.ts';
 	import { auth } from '#lib/auth.svelte.ts';
 	import { formatDate } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
+	import { TableControls } from '#lib/table-controls.svelte.ts';
 
 	/**
 	 * Who can change things. The root administrator comes from the deployment's environment and is
 	 * an admin whatever this list says, so an accidental removal can always be undone by them.
 	 */
 	const data = query(() => adminApi.admins());
+
+	const table = new TableControls<Admin>({
+		search: (a) => `${a.username} ${a.isRoot ? 'root deployment environment' : a.addedBy}`,
+		columns: {
+			username: { value: (a) => a.username },
+			addedBy: { value: (a) => (a.isRoot ? 'Deployment environment' : a.addedBy) },
+			since: { value: (a) => (a.createdAt ? new Date(a.createdAt) : null), firstDirection: 'desc' }
+		},
+		defaultSort: { key: 'username', direction: 'asc' }
+	});
+	const rows = $derived(table.apply(data.data ?? []));
 
 	let adding = $state(false);
 	let username = $state('');
@@ -44,19 +58,26 @@
 	{:else if !data.data}
 		<Skeleton class="h-40 rounded-xl" />
 	{:else}
+		<TableToolbar
+			controls={table}
+			label="administrators"
+			placeholder="Search by username or who added them"
+			shown={rows.length}
+			total={data.data.length}
+		/>
 		<TableViewport label="Administrators" class="rounded-xl bg-card">
 			<table class="w-full min-w-[480px] text-sm">
 				<caption class="sr-only">Administrators</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Username</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Added by</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Since</th>
+						<SortHeader controls={table} key="username" label="Username" />
+						<SortHeader controls={table} key="addedBy" label="Added by" />
+						<SortHeader controls={table} key="since" label="Since" align="right" />
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each data.data as admin (admin.id ?? admin.username)}
+					{#each rows as admin (admin.id ?? admin.username)}
 						<tr class="border-t">
 							<td class="px-4 py-2 font-medium">
 								<span class="flex items-center gap-2">
@@ -91,6 +112,12 @@
 										}
 									]}
 								/>
+							</td>
+						</tr>
+					{:else}
+						<tr>
+							<td colspan="4" class="px-4 py-10 text-center text-muted-foreground">
+								Nothing matches.
 							</td>
 						</tr>
 					{/each}

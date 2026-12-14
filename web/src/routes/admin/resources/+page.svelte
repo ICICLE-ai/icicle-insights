@@ -1,7 +1,7 @@
 <script lang="ts">
 	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
-	import { Plus, Search } from '@lucide/svelte';
+	import { Plus } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import * as Select from '#lib/components/ui/select/index.ts';
@@ -10,6 +10,8 @@
 	import Field from '#lib/components/admin/field.svelte';
 	import FormSheet from '#lib/components/admin/form-sheet.svelte';
 	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import SortHeader from '#lib/components/admin/sort-header.svelte';
+	import TableToolbar from '#lib/components/admin/table-toolbar.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import PlatformDot from '#lib/components/platform-dot.svelte';
 	import { adminApi, MAX_CADENCE_DAYS } from '#lib/admin/api.ts';
@@ -17,7 +19,15 @@
 	import type { JobFailureInsight } from '#lib/api/types.ts';
 	import { ApiError } from '#lib/api/client.ts';
 	import type { Account, Resource, ResourceType } from '#lib/api/types.ts';
-	import { formatRelative, KIND_LABELS, kindLabel, pluralize } from '#lib/format.ts';
+	import {
+		formatRelative,
+		KIND_LABELS,
+		kindLabel,
+		PLATFORM_ORDER,
+		platformLabel,
+		pluralize
+	} from '#lib/format.ts';
+	import { TableControls } from '#lib/table-controls.svelte.ts';
 	import { query } from '#lib/query.svelte.ts';
 
 	/**
@@ -76,18 +86,72 @@
 		return { label: 'Not collected yet', tone: 'muted' };
 	}
 
-	let filter = $state('');
-	const rows = $derived(
-		(data.data?.resources ?? [])
-			.filter((r) => {
-				if (!filter) return true;
-				const account = data.data?.accountByID.get(r.accountID?.toLowerCase() ?? '');
-				return `${r.name} ${r.type} ${account?.name} ${account?.platform}`
-					.toLowerCase()
-					.includes(filter.toLowerCase());
-			})
-			.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))
-	);
+	const ownerOf = (r: Resource) => data.data?.accountByID.get(r.accountID?.toLowerCase() ?? '');
+	/** The status filter's groups. "Failing" is the one an administrator looks for. */
+	function statusGroup(r: Resource): string {
+		const status = statusOf(r, ownerOf(r)?.platform);
+		if (status.tone === 'bad') return 'failing';
+		if (status.tone === 'good') return 'ok';
+		return status.label === 'Not collected' ? 'tracked' : 'pending';
+	}
+
+	const table = new TableControls<Resource>({
+		search: (r) => {
+			const owner = ownerOf(r);
+			return `${r.name} ${kindLabel(r.type)} ${r.type} ${owner?.name} ${platformLabel(owner?.platform)}`;
+		},
+		columns: {
+			name: { value: (r) => r.name },
+			kind: { value: (r) => kindLabel(r.type) },
+			account: { value: (r) => ownerOf(r)?.name },
+			cadence: { value: (r) => r.collectionIntervalDays ?? 7, firstDirection: 'desc' },
+			last: {
+				value: (r) => (r.lastCollectedAt ? new Date(r.lastCollectedAt) : null),
+				firstDirection: 'desc'
+			},
+			next: { value: (r) => (r.nextCollectionAt ? new Date(r.nextCollectionAt) : null) }
+		},
+		defaultSort: { key: 'name', direction: 'asc' },
+		get filters() {
+			const resources = data.data?.resources ?? [];
+			const platforms = new Set(resources.map((r) => ownerOf(r)?.platform));
+			const kinds = new Set(resources.map((r) => r.type));
+			return [
+				{
+					key: 'platform',
+					label: 'Platform',
+					allLabel: 'Every platform',
+					options: PLATFORM_ORDER.filter((p) => platforms.has(p)).map((p) => ({
+						value: p,
+						label: platformLabel(p)
+					})),
+					value: (r: Resource) => ownerOf(r)?.platform
+				},
+				{
+					key: 'kind',
+					label: 'Kind',
+					allLabel: 'Every kind',
+					options: (Object.keys(KIND_LABELS) as ResourceType[])
+						.filter((k) => kinds.has(k))
+						.map((k) => ({ value: k, label: kindLabel(k) })),
+					value: (r: Resource) => r.type
+				},
+				{
+					key: 'status',
+					label: 'Status',
+					allLabel: 'Every status',
+					options: [
+						{ value: 'failing', label: 'Failing' },
+						{ value: 'ok', label: 'Collecting' },
+						{ value: 'pending', label: 'Not collected yet' },
+						{ value: 'tracked', label: 'Tracked only' }
+					],
+					value: statusGroup
+				}
+			];
+		}
+	});
+	const rows = $derived(table.apply(data.data?.resources ?? []));
 
 	// One sheet for create and edit: editing can't move a resource between accounts (the API
 	// refuses), so the account picker only appears when creating.
@@ -168,28 +232,24 @@
 	{:else if !data.data}
 		<Skeleton class="h-96 rounded-xl" />
 	{:else}
-		<div class="relative w-full max-w-72">
-			<Search
-				class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-			/>
-			<Input
-				bind:value={filter}
-				placeholder="Filter by name, kind or account"
-				aria-label="Filter resources"
-				class="h-8 pl-8"
-			/>
-		</div>
+		<TableToolbar
+			controls={table}
+			label="resources"
+			placeholder="Search by name, kind or account"
+			shown={rows.length}
+			total={data.data.resources.length}
+		/>
 		<TableViewport label="Resources under collection" class="rounded-xl bg-card">
 			<table class="w-full min-w-[900px] text-sm">
 				<caption class="sr-only">Resources under collection</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Resource</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Kind</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Account</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Cadence</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Last collection</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Next collection</th>
+						<SortHeader controls={table} key="name" label="Resource" />
+						<SortHeader controls={table} key="kind" label="Kind" />
+						<SortHeader controls={table} key="account" label="Account" />
+						<SortHeader controls={table} key="cadence" label="Cadence" align="right" />
+						<SortHeader controls={table} key="last" label="Last collection" />
+						<SortHeader controls={table} key="next" label="Next collection" align="right" />
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
@@ -258,7 +318,7 @@
 					{:else}
 						<tr>
 							<td colspan="7" class="px-4 py-10 text-center text-muted-foreground">
-								{filter ? 'Nothing matches.' : 'No resources yet.'}
+								{table.narrowed ? 'Nothing matches.' : 'No resources yet.'}
 							</td>
 						</tr>
 					{/each}

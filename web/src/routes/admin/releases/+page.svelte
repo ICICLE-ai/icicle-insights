@@ -1,7 +1,7 @@
 <script lang="ts">
 	import TableViewport from '#lib/components/table-viewport.svelte';
 	import { toast } from 'svelte-sonner';
-	import { Plus, Search } from '@lucide/svelte';
+	import { Plus } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import * as Select from '#lib/components/ui/select/index.ts';
@@ -11,11 +11,14 @@
 	import FormSheet from '#lib/components/admin/form-sheet.svelte';
 	import ResourcePicker from '#lib/components/admin/resource-picker.svelte';
 	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import SortHeader from '#lib/components/admin/sort-header.svelte';
+	import TableToolbar from '#lib/components/admin/table-toolbar.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import { adminApi } from '#lib/admin/api.ts';
 	import type { Release } from '#lib/api/types.ts';
 	import { pluralize } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
+	import { TableControls } from '#lib/table-controls.svelte.ts';
 
 	/** Published versions, recorded by hand to month precision, which is what the API stores. */
 	const data = query(async () => {
@@ -32,19 +35,39 @@
 			? new Date(iso).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 			: '—';
 
-	let filter = $state('');
-	const rows = $derived(
-		(data.data?.releases ?? [])
-			.map((r) => ({
-				...r,
-				resourceName: data.data?.names.get(r.resourceID?.toLowerCase() ?? '') ?? 'Unknown'
-			}))
-			.filter(
-				(r) =>
-					!filter || `${r.resourceName} ${r.version}`.toLowerCase().includes(filter.toLowerCase())
-			)
-			.sort((a, b) => (b.releasedAt ?? '').localeCompare(a.releasedAt ?? ''))
+	type Row = Release & { resourceName: string };
+	const table = new TableControls<Row>({
+		search: (r) => `${r.resourceName} ${r.version}`,
+		columns: {
+			resource: { value: (r) => r.resourceName },
+			version: { value: (r) => r.version },
+			released: {
+				value: (r) => (r.releasedAt ? new Date(r.releasedAt) : null),
+				firstDirection: 'desc'
+			}
+		},
+		defaultSort: { key: 'released', direction: 'desc' },
+		get filters() {
+			const names = [...new Set((data.data?.releases ?? []).map(nameOf))].sort((a, b) =>
+				a.localeCompare(b)
+			);
+			return [
+				{
+					key: 'resource',
+					label: 'Resource',
+					allLabel: 'Every resource',
+					options: names.map((n) => ({ value: n, label: n })),
+					value: (r: Row) => r.resourceName
+				}
+			];
+		}
+	});
+	const nameOf = (r: Release) =>
+		data.data?.names.get(r.resourceID?.toLowerCase() ?? '') ?? 'Unknown';
+	const allRows = $derived(
+		(data.data?.releases ?? []).map((r) => ({ ...r, resourceName: nameOf(r) }))
 	);
+	const rows = $derived(table.apply(allRows));
 
 	let sheetOpen = $state(false);
 	let editing = $state<Release | null>(null);
@@ -91,25 +114,21 @@
 	{:else if !data.data}
 		<Skeleton class="h-96 rounded-xl" />
 	{:else}
-		<div class="relative w-full max-w-72">
-			<Search
-				class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-			/>
-			<Input
-				bind:value={filter}
-				placeholder="Filter by resource or version"
-				aria-label="Filter releases"
-				class="h-8 pl-8"
-			/>
-		</div>
+		<TableToolbar
+			controls={table}
+			label="releases"
+			placeholder="Search by resource or version"
+			shown={rows.length}
+			total={allRows.length}
+		/>
 		<TableViewport label="Recorded releases" class="rounded-xl bg-card">
 			<table class="w-full min-w-[520px] text-sm">
 				<caption class="sr-only">Recorded releases</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Resource</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Version</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Released</th>
+						<SortHeader controls={table} key="resource" label="Resource" />
+						<SortHeader controls={table} key="version" label="Version" />
+						<SortHeader controls={table} key="released" label="Released" align="right" />
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
@@ -142,7 +161,7 @@
 					{:else}
 						<tr>
 							<td colspan="4" class="px-4 py-10 text-center text-muted-foreground">
-								{filter ? 'Nothing matches.' : 'No releases recorded.'}
+								{table.narrowed ? 'Nothing matches.' : 'No releases recorded.'}
 							</td>
 						</tr>
 					{/each}
