@@ -74,6 +74,18 @@ struct OrganizationControllerTests {
     ("ada@osu.edu", "osu.edu"),
     ("ada@cse.OSU.edu", "osu.edu"),
     ("alan@cs.ox.ac.uk", "ox.ac.uk"),
+    // Regional suffixes the old two-letter heuristic missed, from the Public Suffix List.
+    ("x@smatteo.pv.it", "smatteo.pv.it"),
+    ("x@ward.smatteo.pv.it", "smatteo.pv.it"),
+    ("x@ualberta.ab.ca", "ualberta.ab.ca"),
+    // A bare public suffix names no single organization.
+    ("x@pv.it", "unknown"),
+    ("x@ab.ca", "unknown"),
+    // A wildcard rule (`*.ck`) and its exception (`!www.ck`).
+    ("x@foo.bar.ck", "foo.bar.ck"),
+    ("x@a.www.ck", "www.ck"),
+    // A top-level domain the list does not know counts as a one-label suffix.
+    ("x@dept.example.notarealtld", "example.notarealtld"),
     ("grace@ornl.gov", "ornl.gov"),
     ("someone@gmail.com", "provider"),
     ("someone@mail.googlemail.com", "provider"),
@@ -175,7 +187,7 @@ struct OrganizationControllerTests {
   // MARK: - Organization list
 
   @Test
-  func `Imports normalize domains, replace by domain and refuse sign-in providers`() async throws {
+  func `Imports normalize domains, replace by domain and refuse providers and suffixes`() async throws {
     try await withVisitsApp { app in
       let first: [Organization.Write] = [
         .init(domain: "cse.osu.edu", name: "OSU", type: .academia),
@@ -205,6 +217,14 @@ struct OrganizationControllerTests {
       try await app.testing().test(
         .POST, "api/organizations/import", headers: app.adminAuth,
         beforeRequest: { req in try req.content.encode(provider) },
+        afterResponse: { res async throws in #expect(res.status == .badRequest) },
+      )
+
+      // A public suffix is a region, not an organization, so it cannot be named.
+      let suffix: [Organization.Write] = [.init(domain: "pv.it", name: "Pavia", type: .other)]
+      try await app.testing().test(
+        .POST, "api/organizations/import", headers: app.adminAuth,
+        beforeRequest: { req in try req.content.encode(suffix) },
         afterResponse: { res async throws in #expect(res.status == .badRequest) },
       )
 

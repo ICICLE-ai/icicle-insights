@@ -53,8 +53,13 @@ People who sign in through their institution get usernames like `ada@osu.edu`. I
 only `osu.edu`. The domain is part of a token Insights has already verified, so the institution
 vouched for it and a visitor cannot claim another one.
 
-Subdomains are dropped, so a department counts as its university. Accounts TACC issues have no
-`@`, so they count under the Texas Advanced Computing Center, whoever holds them.
+Subdomains are dropped, so a department counts as its university. Where an institution's domain
+ends is read from the Public Suffix List. A hospital at `smatteo.pv.it` stays itself instead of
+merging into `pv.it`, the province of Pavia. A domain that is only a suffix counts as Unknown.
+Rows filed under a bare suffix before this cannot be split again, since only the domain was kept.
+
+Accounts TACC issues have no `@`, so they count under the Texas Advanced Computing Center,
+whoever holds them.
 
 Sign-ins through Google, GitHub or ORCID name no institution either, and those options are going
 away. Their visits are stored but left out of every figure, per service and per organization.
