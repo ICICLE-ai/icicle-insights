@@ -48,16 +48,17 @@
 		},
 		defaultSort: { key: 'released', direction: 'desc' },
 		get filters() {
-			const names = [...new Set((data.data?.releases ?? []).map(nameOf))].sort((a, b) =>
-				a.localeCompare(b)
-			);
+			// Keyed by resource id, so two resources that share a name stay apart.
+			const byID = new Map((data.data?.releases ?? []).map((r) => [r.resourceID ?? '', nameOf(r)]));
 			return [
 				{
 					key: 'resource',
 					label: 'Resource',
 					allLabel: 'Every resource',
-					options: names.map((n) => ({ value: n, label: n })),
-					value: (r: Row) => r.resourceName
+					options: [...byID]
+						.map(([value, label]) => ({ value, label }))
+						.sort((a, b) => a.label.localeCompare(b.label)),
+					value: (r: Row) => r.resourceID
 				}
 			];
 		}

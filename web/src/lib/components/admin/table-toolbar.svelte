@@ -46,13 +46,18 @@
 	</div>
 	{#each controls.options.filters ?? [] as filter (filter.key)}
 		{@const chosen = controls.filters[filter.key] ?? ''}
+		<!-- A chosen value whose option has gone, such as a deleted resource, still shows, so the
+		     table never reads "All" while it is narrowed. -->
+		{@const shownLabel = chosen
+			? (filter.options.find((o) => o.value === chosen)?.label ?? chosen)
+			: filter.allLabel}
 		<Select.Root
 			type="single"
 			value={chosen}
 			onValueChange={(value) => controls.setFilter(filter.key, value)}
 		>
-			<Select.Trigger class="w-44" aria-label={filter.label}>
-				{filter.options.find((o) => o.value === chosen)?.label ?? filter.allLabel}
+			<Select.Trigger class="w-44" aria-label="{filter.label}: {shownLabel}">
+				{shownLabel}
 			</Select.Trigger>
 			<Select.Content>
 				<Select.Item value="" label={filter.allLabel} />

@@ -46,7 +46,7 @@
 
 	const ownerOf = (v: Vault) => data.data?.accountByID.get(v.accountID?.toLowerCase() ?? '');
 	const table = new TableControls<Vault>({
-		search: (v) => `${ownerOf(v)?.name} ${platformLabel(ownerOf(v)?.platform)} ${v.name}`,
+		search: (v) => `${ownerOf(v)?.name ?? ''} ${platformLabel(ownerOf(v)?.platform)} ${v.name}`,
 		columns: {
 			account: { value: (v) => ownerOf(v)?.name },
 			name: { value: (v) => v.name },

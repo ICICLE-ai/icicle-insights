@@ -23,7 +23,7 @@ Every table in the console has the same controls above it. They work on the rows
 |---|---|
 | Search box | Shows rows that contain every word typed, in any column the placeholder names |
 | Filter dropdowns | Narrow to one value, such as a platform or a type. Each page's dropdowns are listed below |
-| Column headers | Click to sort by that column; click again to reverse. Text sorts A to Z first, dates and counts newest or largest first. Empty values always sort last |
+| Column headers | Click to sort by that column; click again to reverse. Text sorts A to Z first, and counts and past dates largest or newest first. Due and expiry dates sort soonest first. Empty values always sort last |
 | **Clear** | Empties the search and every dropdown. Shown only while one is set |
 | Row count | *N rows*, or *N of M* while a search or filter hides rows |
 
@@ -34,7 +34,7 @@ Every table in the console has the same controls above it. They work on the rows
 | Releases | **Resource** | Released, newest first |
 | Metrics | None beyond the resource and metric pickers, which ask the server | Recorded, newest first |
 | Vaults | **Platform**, **Expiry** | Expires, soonest first |
-| Service tokens | **Status**, **Service** | Expires, soonest first |
+| Service tokens | **Status**, **Service** | Active tokens first, each group by expiry, soonest first |
 | Portal services | **Signed-out visits**, **Activity** | Name |
 | Organizations | **Type** in the main table. The *Waiting to be named* table has search only | Name; unnamed domains by Visits |
 | Administrators | None | Username |

@@ -52,6 +52,7 @@
 				? 'expired'
 				: 'active';
 
+	const STATUS_RANK = { active: 0, expired: 1, revoked: 2 } as const;
 	const serviceName = (t: ServiceToken) => data.data?.names.get(t.resourceID?.toLowerCase() ?? '');
 	const table = new TableControls<ServiceToken>({
 		search: (t) => `${t.label} ${serviceName(t)} ${tokenStatus(t)}`,
@@ -59,10 +60,15 @@
 			label: { value: (t) => t.label },
 			service: { value: (t) => serviceName(t) },
 			status: { value: (t) => tokenStatus(t) },
-			expires: { value: (t) => (t.expiresAt ? new Date(t.expiresAt) : null) }
+			expires: { value: (t) => (t.expiresAt ? new Date(t.expiresAt) : null) },
+			attention: {
+				value: (t) =>
+					STATUS_RANK[tokenStatus(t)] * 1e14 + (t.expiresAt ? Date.parse(t.expiresAt) : 0)
+			}
 		},
-		// Active tokens that run out soonest are the ones that need attention.
-		defaultSort: { key: 'expires', direction: 'asc' },
+		// Active tokens that run out soonest are the ones that need attention, so they lead; expired
+		// and revoked ones, whose dates are earliest, follow instead of crowding the top.
+		defaultSort: { key: 'attention', direction: 'asc' },
 		get filters() {
 			const services = [
 				...new Set((data.data?.tokens ?? []).map(serviceName).filter((n): n is string => !!n))

@@ -98,7 +98,7 @@
 	const table = new TableControls<Resource>({
 		search: (r) => {
 			const owner = ownerOf(r);
-			return `${r.name} ${kindLabel(r.type)} ${r.type} ${owner?.name} ${platformLabel(owner?.platform)}`;
+			return `${r.name} ${kindLabel(r.type)} ${r.type} ${owner?.name ?? ''} ${platformLabel(owner?.platform)}`;
 		},
 		columns: {
 			name: { value: (r) => r.name },

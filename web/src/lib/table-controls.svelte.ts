@@ -41,12 +41,16 @@ function comparable(value: SortValue): string | number | null {
 	return value;
 }
 
+// Built once: `localeCompare` with options builds a collator on every call, which made sorting
+// the ~2,300 organizations take tens of milliseconds a keystroke.
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
 /** Compares two values in ascending order, numbers inside text included, case ignored. */
 export function compareValues(a: SortValue, b: SortValue): number {
 	const x = comparable(a);
 	const y = comparable(b);
 	if (typeof x === 'number' && typeof y === 'number') return x - y;
-	return String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' });
+	return collator.compare(String(x), String(y));
 }
 
 /**
