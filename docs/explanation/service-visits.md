@@ -62,16 +62,12 @@ away. Their visits are stored but left out of every figure, per service and per 
 Visits store the domain, not a name. Administrators name domains separately, and a name applies
 to past visits too. Classifying can lag behind counting without losing anything.
 
-## Small organizations are merged
+## Every organization is named
 
-A count can identify someone when few people share the label. "One visit from a five-person
-company" is nearly a name. So the public view moves each day on which fewer than five people from
-an organization opened or used a service into one row, Other organizations. Administrators see
-each organization in full.
-
-The check is per day, not over the range. Over the range, one person who visited on five days
-would be named. Moving the start date a day at a time would then date each visit. The totals by
-type are built after this merge, so they give nothing away either.
+Everyone sees every organization by name, signed in or not. An earlier version merged small
+organizations into one Other organizations row for the public. That hid partners such as TACC
+from the people the breakdown is for. Only counts and email domains are published, never a
+username, so a small count names an organization, not a person.
 
 ## Nothing is stored as text
 

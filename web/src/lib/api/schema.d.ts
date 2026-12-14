@@ -549,7 +549,7 @@ export interface paths {
 		};
 		/**
 		 * Signed-in visits per organization
-		 * @description Days on which fewer than 5 people from an organization opened or used a service are merged into one row, except for administrators.
+		 * @description Every organization by name. Sign-ins through Google, GitHub or ORCID are left out.
 		 */
 		get: operations['getApiInsightsVisitsOrganizations'];
 		put?: never;
@@ -1034,9 +1034,6 @@ export interface components {
 			kinds: components['schemas']['VisitKindCount'][];
 			to: string;
 			service?: string | null;
-			grouped: boolean;
-			/** Format: int64 */
-			minimumPublicCount: number;
 			organizations: components['schemas']['VisitOrganizationCount'][];
 			from: string;
 		};

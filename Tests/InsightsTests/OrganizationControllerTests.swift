@@ -108,7 +108,9 @@ struct OrganizationControllerTests {
   // MARK: - Breakdown
 
   @Test
-  func `The public breakdown merges small organizations, administrators see all`() async throws {
+  func `The breakdown names every organization, for the public and administrators alike`()
+    async throws
+  {
     try await withVisitsApp { app in
       let labeler = try await listService("smart-labeler", on: app)
       try await seed(labeler, organization: "osu.edu", opened: 6, on: app)
@@ -120,38 +122,33 @@ struct OrganizationControllerTests {
         .create(on: app.db)
 
       let publicView = try await breakdown(on: app)
-      #expect(publicView.grouped)
-      #expect(publicView.organizations.map(\.name) == ["Ohio State", "Other organizations"])
-      #expect(publicView.organizations.map(\.opened) == [6, 3])
-      #expect(!publicView.organizations.contains { $0.key == "smallco.com" })
+      #expect(publicView.organizations.map(\.key) == ["osu.edu", "tacc", "smallco.com"])
+      #expect(publicView.organizations.map(\.opened) == [6, 2, 1])
       let kinds = Dictionary(uniqueKeysWithValues: publicView.kinds.map { ($0.kind, $0.opened) })
-      // Taken after the merge: SmallCo's 1 and TACC's 2 are under "grouped", not their types.
-      #expect(kinds == ["academia": 6, "grouped": 3])
+      // TACC is typed academia; SmallCo has no name yet.
+      #expect(kinds == ["academia": 8, "unclassified": 1])
 
       let adminView = try await breakdown(headers: app.adminAuth, on: app)
-      #expect(!adminView.grouped)
-      #expect(adminView.organizations.map(\.key) == ["osu.edu", "tacc", "smallco.com"])
+      #expect(adminView.organizations.map(\.key) == publicView.organizations.map(\.key))
       #expect(adminView.organizations[1].name == "Texas Advanced Computing Center")
       #expect(adminView.organizations.first?.services.first?.portalID == "smart-labeler")
     }
   }
 
   @Test
-  func `One person visiting on many days is never named in public`() async throws {
+  func `Days in the range add up under one organization, named in public`() async throws {
     try await withVisitsApp { app in
       let labeler = try await listService("smart-labeler", on: app)
-      // One person from TinyCo, five separate days: five in the range, but never five people.
+      // One person from TinyCo on five separate days.
       for daysAgo in 0..<5 {
         try await seed(labeler, organization: "tinyco.com", opened: 1, daysAgo: daysAgo, on: app)
       }
-      try await seed(labeler, organization: "osu.edu", opened: 5, daysAgo: 1, on: app)
+      try await seed(labeler, organization: "tacc", opened: 1, on: app)
 
       let publicView = try await breakdown(on: app)
-      #expect(publicView.organizations.map(\.key) == ["osu.edu", "other"])
-      #expect(publicView.organizations.map(\.opened) == [5, 5])
-
-      let adminView = try await breakdown(headers: app.adminAuth, on: app)
-      #expect(adminView.organizations.first { $0.key == "tinyco.com" }?.opened == 5)
+      #expect(publicView.organizations.map(\.key) == ["tinyco.com", "tacc"])
+      #expect(publicView.organizations.map(\.opened) == [5, 1])
+      #expect(publicView.organizations[1].name == "Texas Advanced Computing Center")
     }
   }
 

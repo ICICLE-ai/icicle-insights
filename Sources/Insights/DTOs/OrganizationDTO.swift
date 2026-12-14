@@ -50,25 +50,19 @@ struct VisitOrganizationBreakdown: Content {
   var to: String
   /// The portal id the counts are limited to, when one was asked for.
   var service: String?
-  /// True when small organizations were merged into one row, as they are for everyone but
-  /// administrators.
-  var grouped: Bool
-  /// When grouped, the fewest people from one organization on one day, for one service and event,
-  /// whose visits are counted under its own name.
-  var minimumPublicCount: Int
-  /// Most opened first; the merged row, if any, last.
+  /// Most opened first.
   var organizations: [VisitOrganizationCount]
-  /// Totals per kind, counted before any merging.
+  /// Totals per kind.
   var kinds: [VisitKindCount]
 }
 
 /// One organization's signed-in visits within a ``VisitOrganizationBreakdown``.
 struct VisitOrganizationCount: Content {
-  /// The domain, or `tacc`, `unknown`, or `other` for the merged row.
+  /// The domain, or `tacc` or `unknown`.
   var key: String
   /// The administrator's name for it, else the domain itself.
   var name: String
-  /// An ``OrganizationType``, or `unclassified` or `grouped`.
+  /// An ``OrganizationType``, or `unclassified`.
   var kind: String
   /// Signed-in user-days that opened a service.
   var opened: Int

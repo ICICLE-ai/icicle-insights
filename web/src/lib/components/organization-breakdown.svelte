@@ -16,9 +16,7 @@
 	 * Which organizations open and use the portal's services, from signed-in visits only.
 	 *
 	 * A visit keeps just the email domain of the visitor's account, so organizations are as good as
-	 * the names an administrator has given those domains. For anyone but an administrator the
-	 * server merges small organizations, because a count of one from a small company is nearly a
-	 * name. This component shows whatever the server returned and says when merging happened.
+	 * the names an administrator has given those domains. Every organization is shown by name.
 	 */
 	let { services }: { services: { portalID: string; name: string }[] } = $props();
 
@@ -38,9 +36,7 @@
 	const rows = $derived(
 		(data.data?.organizations ?? [])
 			.filter((o) => o[measure] > 0)
-			.toSorted((a, b) =>
-				a.kind === 'grouped' ? 1 : b.kind === 'grouped' ? -1 : b[measure] - a[measure]
-			)
+			.toSorted((a, b) => b[measure] - a[measure])
 	);
 	const kinds = $derived(
 		(data.data?.kinds ?? [])
@@ -158,10 +154,6 @@
 		<p class="text-xs text-muted-foreground">
 			Counted in user-days from the email domain of each account; nothing else about a visitor is
 			kept. Accounts TACC issues, which have no institutional email, count under TACC.
-			{#if data.data?.grouped}
-				Days when fewer than {data.data.minimumPublicCount} people from an organization opened or used
-				a service count under Other organizations, so no one can be singled out.
-			{/if}
 		</p>
 	</Card.Content>
 </Card.Root>

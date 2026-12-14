@@ -13,8 +13,7 @@ export const ORGANIZATION_TYPES: Record<OrganizationType, string> = {
 /** Labels for a breakdown row's `kind`: a type, or how the row came to have none. */
 const KIND_LABELS: Record<string, string> = {
 	...ORGANIZATION_TYPES,
-	unclassified: 'Not classified yet',
-	grouped: 'Several, merged'
+	unclassified: 'Not classified yet'
 };
 
 export const visitKindLabel = (kind: string): string => KIND_LABELS[kind] ?? kind;
