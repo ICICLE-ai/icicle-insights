@@ -367,7 +367,7 @@ struct InsightsControllerTests {
 
   @Test(arguments: [
     "api/insights/summary?from=2026-09-10&to=2026-09-01",  // reversed
-    "api/insights/summary?from=2020-01-01&to=2026-01-01",  // over two years
+    "api/insights/summary?from=2010-01-01&to=2026-01-01",  // over ten years
     "api/insights/summary?from=2026-9-1",  // not zero-padded
     "api/insights/summary?to=2026-02-30",  // not a date
     "api/insights/summary?platform=myspace",
