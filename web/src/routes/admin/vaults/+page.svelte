@@ -10,12 +10,15 @@
 	import Field from '#lib/components/admin/field.svelte';
 	import FormSheet from '#lib/components/admin/form-sheet.svelte';
 	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import SortHeader from '#lib/components/admin/sort-header.svelte';
+	import TableToolbar from '#lib/components/admin/table-toolbar.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import PlatformDot from '#lib/components/platform-dot.svelte';
 	import { adminApi, type ExpirationDate } from '#lib/admin/api.ts';
 	import type { Vault } from '#lib/api/types.ts';
-	import { formatDate, formatRelative } from '#lib/format.ts';
+	import { formatDate, formatRelative, PLATFORM_ORDER, platformLabel } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
+	import { TableControls } from '#lib/table-controls.svelte.ts';
 
 	/**
 	 * Platform credentials. The token itself goes straight to the Tapis vault; this database keeps
@@ -40,6 +43,45 @@
 		const left = Date.parse(vault.expiresAt) - Date.now();
 		return left < 0 ? 'expired' : left < SOON ? 'soon' : null;
 	};
+
+	const ownerOf = (v: Vault) => data.data?.accountByID.get(v.accountID?.toLowerCase() ?? '');
+	const table = new TableControls<Vault>({
+		search: (v) => `${ownerOf(v)?.name ?? ''} ${platformLabel(ownerOf(v)?.platform)} ${v.name}`,
+		columns: {
+			account: { value: (v) => ownerOf(v)?.name },
+			name: { value: (v) => v.name },
+			expires: { value: (v) => (v.expiresAt ? new Date(v.expiresAt) : null) }
+		},
+		// Soonest expiry first, so a credential about to lapse is never below the fold.
+		defaultSort: { key: 'expires', direction: 'asc' },
+		get filters() {
+			const platforms = new Set((data.data?.vaults ?? []).map((v) => ownerOf(v)?.platform));
+			return [
+				{
+					key: 'platform',
+					label: 'Platform',
+					allLabel: 'Every platform',
+					options: PLATFORM_ORDER.filter((p) => platforms.has(p)).map((p) => ({
+						value: p,
+						label: platformLabel(p)
+					})),
+					value: (v: Vault) => ownerOf(v)?.platform
+				},
+				{
+					key: 'expiry',
+					label: 'Expiry',
+					allLabel: 'Any expiry',
+					options: [
+						{ value: 'expired', label: 'Expired' },
+						{ value: 'soon', label: 'Expires within 14 days' },
+						{ value: 'ok', label: 'Not expiring soon' }
+					],
+					value: (v: Vault) => status(v) ?? 'ok'
+				}
+			];
+		}
+	});
+	const rows = $derived(table.apply(data.data?.vaults ?? []));
 
 	let sheetOpen = $state(false);
 	let rotating = $state<Vault | null>(null);
@@ -92,19 +134,26 @@
 	{:else if !data.data}
 		<Skeleton class="h-48 rounded-xl" />
 	{:else}
+		<TableToolbar
+			controls={table}
+			label="credentials"
+			placeholder="Search by account or secret name"
+			shown={rows.length}
+			total={data.data.vaults.length}
+		/>
 		<TableViewport label="Stored platform credentials" class="rounded-xl bg-card">
 			<table class="w-full min-w-[560px] text-sm">
 				<caption class="sr-only">Stored platform credentials</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Account</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Secret name</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Expires</th>
+						<SortHeader controls={table} key="account" label="Account" />
+						<SortHeader controls={table} key="name" label="Secret name" />
+						<SortHeader controls={table} key="expires" label="Expires" />
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each data.data.vaults as vault (vault.id)}
+					{#each rows as vault (vault.id)}
 						{@const owner = data.data.accountByID.get(vault.accountID?.toLowerCase() ?? '')}
 						{@const expiry = status(vault)}
 						<tr class="border-t">
@@ -157,7 +206,9 @@
 					{:else}
 						<tr>
 							<td colspan="4" class="px-4 py-10 text-center text-muted-foreground">
-								No credentials stored. Nothing can be collected until each account has one.
+								{table.narrowed
+									? 'Nothing matches.'
+									: 'No credentials stored. Nothing can be collected until each account has one.'}
 							</td>
 						</tr>
 					{/each}

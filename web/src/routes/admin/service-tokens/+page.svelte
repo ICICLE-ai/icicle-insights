@@ -11,11 +11,14 @@
 	import FormSheet from '#lib/components/admin/form-sheet.svelte';
 	import ResourcePicker from '#lib/components/admin/resource-picker.svelte';
 	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import SortHeader from '#lib/components/admin/sort-header.svelte';
+	import TableToolbar from '#lib/components/admin/table-toolbar.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import { adminApi } from '#lib/admin/api.ts';
 	import type { ServiceToken, ServiceTokenMinted } from '#lib/api/types.ts';
 	import { formatDate, formatRelative } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
+	import { TableControls } from '#lib/table-controls.svelte.ts';
 
 	/**
 	 * Webhook tokens that let a deployed ICICLE service report its own metrics, and nothing else.
@@ -48,6 +51,51 @@
 			: token.expiresAt && Date.parse(token.expiresAt) < Date.now()
 				? 'expired'
 				: 'active';
+
+	const STATUS_RANK = { active: 0, expired: 1, revoked: 2 } as const;
+	const serviceName = (t: ServiceToken) => data.data?.names.get(t.resourceID?.toLowerCase() ?? '');
+	const table = new TableControls<ServiceToken>({
+		search: (t) => `${t.label} ${serviceName(t)} ${tokenStatus(t)}`,
+		columns: {
+			label: { value: (t) => t.label },
+			service: { value: (t) => serviceName(t) },
+			status: { value: (t) => tokenStatus(t) },
+			expires: { value: (t) => (t.expiresAt ? new Date(t.expiresAt) : null) },
+			attention: {
+				value: (t) =>
+					STATUS_RANK[tokenStatus(t)] * 1e14 + (t.expiresAt ? Date.parse(t.expiresAt) : 0)
+			}
+		},
+		// Active tokens that run out soonest are the ones that need attention, so they lead; expired
+		// and revoked ones, whose dates are earliest, follow instead of crowding the top.
+		defaultSort: { key: 'attention', direction: 'asc' },
+		get filters() {
+			const services = [
+				...new Set((data.data?.tokens ?? []).map(serviceName).filter((n): n is string => !!n))
+			].sort((a, b) => a.localeCompare(b));
+			return [
+				{
+					key: 'status',
+					label: 'Status',
+					allLabel: 'Every status',
+					options: [
+						{ value: 'active', label: 'Active' },
+						{ value: 'expired', label: 'Expired' },
+						{ value: 'revoked', label: 'Revoked' }
+					],
+					value: tokenStatus
+				},
+				{
+					key: 'service',
+					label: 'Service',
+					allLabel: 'Every service',
+					options: services.map((n) => ({ value: n, label: n })),
+					value: (t: ServiceToken) => serviceName(t)
+				}
+			];
+		}
+	});
+	const rows = $derived(table.apply(data.data?.tokens ?? []));
 
 	let minting = $state(false);
 	let resourceID = $state('');
@@ -119,20 +167,27 @@
 				to accept them.
 			{/if}
 		</p>
+		<TableToolbar
+			controls={table}
+			label="service tokens"
+			placeholder="Search by label or service"
+			shown={rows.length}
+			total={data.data.tokens.length}
+		/>
 		<TableViewport label="Issued service tokens" class="rounded-xl bg-card">
 			<table class="w-full min-w-[600px] text-sm">
 				<caption class="sr-only">Issued service tokens</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Label</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Service</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Status</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Expires</th>
+						<SortHeader controls={table} key="label" label="Label" />
+						<SortHeader controls={table} key="service" label="Service" />
+						<SortHeader controls={table} key="status" label="Status" />
+						<SortHeader controls={table} key="expires" label="Expires" align="right" />
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each data.data.tokens as token (token.id)}
+					{#each rows as token (token.id)}
 						{@const s = tokenStatus(token)}
 						<tr class="border-t">
 							<td class="max-w-64 truncate px-4 py-2 font-medium" title={token.label}>
@@ -180,7 +235,7 @@
 					{:else}
 						<tr>
 							<td colspan="5" class="px-4 py-10 text-center text-muted-foreground">
-								No tokens issued yet.
+								{table.narrowed ? 'Nothing matches.' : 'No tokens issued yet.'}
 							</td>
 						</tr>
 					{/each}

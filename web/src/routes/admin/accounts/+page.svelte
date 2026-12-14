@@ -10,12 +10,15 @@
 	import Field from '#lib/components/admin/field.svelte';
 	import FormSheet from '#lib/components/admin/form-sheet.svelte';
 	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import SortHeader from '#lib/components/admin/sort-header.svelte';
+	import TableToolbar from '#lib/components/admin/table-toolbar.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import PlatformDot from '#lib/components/platform-dot.svelte';
 	import { adminApi } from '#lib/admin/api.ts';
 	import type { Account, Platform } from '#lib/api/types.ts';
 	import { formatDate, PLATFORM_ORDER, platformLabel, pluralize, whole } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
+	import { TableControls } from '#lib/table-controls.svelte.ts';
 
 	/**
 	 * Platform accounts: the owners every resource and credential hangs off.
@@ -38,6 +41,48 @@
 		const hasVault = new Set(vaults.map((v) => v.accountID?.toLowerCase() ?? ''));
 		return { accounts, resourceCount, hasVault };
 	});
+
+	const idOf = (a: Account) => a.id?.toLowerCase() ?? '';
+	const table = new TableControls<Account>({
+		search: (a) => `${a.name} ${platformLabel(a.platform)}`,
+		columns: {
+			name: { value: (a) => a.name },
+			platform: { value: (a) => platformLabel(a.platform) },
+			resources: {
+				value: (a) => data.data?.resourceCount.get(idOf(a)) ?? 0,
+				firstDirection: 'desc'
+			},
+			credential: { value: (a) => (data.data?.hasVault.has(idOf(a)) ? 'Stored in vault' : null) },
+			added: { value: (a) => (a.createdAt ? new Date(a.createdAt) : null), firstDirection: 'desc' }
+		},
+		defaultSort: { key: 'name', direction: 'asc' },
+		get filters() {
+			const platforms = new Set(data.data?.accounts.map((a) => a.platform));
+			return [
+				{
+					key: 'platform',
+					label: 'Platform',
+					allLabel: 'Every platform',
+					options: PLATFORM_ORDER.filter((p) => platforms.has(p)).map((p) => ({
+						value: p,
+						label: platformLabel(p)
+					})),
+					value: (a: Account) => a.platform
+				},
+				{
+					key: 'credential',
+					label: 'Credential',
+					allLabel: 'Any credential',
+					options: [
+						{ value: 'vault', label: 'Stored in vault' },
+						{ value: 'none', label: 'No credential' }
+					],
+					value: (a: Account) => (data.data?.hasVault.has(idOf(a)) ? 'vault' : 'none')
+				}
+			];
+		}
+	});
+	const rows = $derived(table.apply(data.data?.accounts ?? []));
 
 	let creating = $state(false);
 	let name = $state('');
@@ -74,21 +119,28 @@
 	{:else if !data.data}
 		<Skeleton class="h-64 rounded-xl" />
 	{:else}
+		<TableToolbar
+			controls={table}
+			label="accounts"
+			placeholder="Search by name or platform"
+			shown={rows.length}
+			total={data.data.accounts.length}
+		/>
 		<TableViewport label="Platform accounts" class="rounded-xl bg-card">
 			<table class="w-full min-w-[560px] text-sm">
 				<caption class="sr-only">Platform accounts</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Account</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Platform</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Resources</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Credential</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Added</th>
+						<SortHeader controls={table} key="name" label="Account" />
+						<SortHeader controls={table} key="platform" label="Platform" />
+						<SortHeader controls={table} key="resources" label="Resources" align="right" />
+						<SortHeader controls={table} key="credential" label="Credential" />
+						<SortHeader controls={table} key="added" label="Added" />
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each data.data.accounts as account (account.id)}
+					{#each rows as account (account.id)}
 						{@const id = account.id?.toLowerCase() ?? ''}
 						<tr class="border-t">
 							<td class="max-w-64 truncate px-4 py-2 font-medium" title={account.name}>
@@ -119,7 +171,9 @@
 					{:else}
 						<tr>
 							<td colspan="6" class="px-4 py-10 text-center text-muted-foreground">
-								No accounts yet. Add one to start registering resources.
+								{table.narrowed
+									? 'Nothing matches.'
+									: 'No accounts yet. Add one to start registering resources.'}
 							</td>
 						</tr>
 					{/each}

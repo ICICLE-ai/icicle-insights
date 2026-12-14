@@ -11,12 +11,15 @@
 	import Field from '#lib/components/admin/field.svelte';
 	import FormSheet from '#lib/components/admin/form-sheet.svelte';
 	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import SortHeader from '#lib/components/admin/sort-header.svelte';
+	import TableToolbar from '#lib/components/admin/table-toolbar.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import { adminApi } from '#lib/admin/api.ts';
 	import type { Organization, OrganizationType } from '#lib/api/types.ts';
 	import { formatDate, whole } from '#lib/format.ts';
 	import { ORGANIZATION_TYPES, parseOrganizationList } from '#lib/organizations.ts';
 	import { query } from '#lib/query.svelte.ts';
+	import { TableControls } from '#lib/table-controls.svelte.ts';
 
 	/**
 	 * Names for the email domains visits record. A visit keeps only the domain of a signed-in
@@ -32,6 +35,42 @@
 	});
 
 	const TYPES = Object.keys(ORGANIZATION_TYPES) as OrganizationType[];
+
+	type Unnamed = { domain: string; visits: number };
+
+	const table = new TableControls<Organization>({
+		search: (o) => `${o.name} ${o.domain} ${ORGANIZATION_TYPES[o.type]}`,
+		columns: {
+			name: { value: (o) => o.name },
+			domain: { value: (o) => o.domain },
+			type: { value: (o) => ORGANIZATION_TYPES[o.type] },
+			updated: {
+				value: (o) => (o.updatedAt ? new Date(o.updatedAt) : null),
+				firstDirection: 'desc'
+			}
+		},
+		defaultSort: { key: 'name', direction: 'asc' },
+		filters: [
+			{
+				key: 'type',
+				label: 'Type',
+				allLabel: 'Every type',
+				options: TYPES.map((t) => ({ value: t, label: ORGANIZATION_TYPES[t] })),
+				value: (o) => o.type
+			}
+		]
+	});
+	const rows = $derived(table.apply(data.data?.organizations ?? []));
+
+	const unnamed = new TableControls<Unnamed>({
+		search: (u) => u.domain,
+		columns: {
+			domain: { value: (u) => u.domain },
+			visits: { value: (u) => u.visits, firstDirection: 'desc' }
+		},
+		defaultSort: { key: 'visits', direction: 'desc' }
+	});
+	const unnamedRows = $derived(unnamed.apply(data.data?.unclassified ?? []));
 
 	let sheetOpen = $state(false);
 	let editing = $state<Organization | null>(null);
@@ -82,18 +121,25 @@
 				<p class="text-xs text-muted-foreground">
 					Domains with visits but no name yet. They show on Usage as the bare domain.
 				</p>
+				<TableToolbar
+					controls={unnamed}
+					label="unnamed domains"
+					placeholder="Search by domain"
+					shown={unnamedRows.length}
+					total={data.data.unclassified.length}
+				/>
 				<TableViewport label="Unnamed domains" class="rounded-xl bg-card">
 					<table class="w-full min-w-[420px] text-sm">
 						<caption class="sr-only">Unnamed domains</caption>
 						<thead class="bg-muted text-xs text-muted-foreground">
 							<tr>
-								<th scope="col" class="px-4 py-2 text-left font-medium">Domain</th>
-								<th scope="col" class="px-4 py-2 text-right font-medium">Visits</th>
+								<SortHeader controls={unnamed} key="domain" label="Domain" />
+								<SortHeader controls={unnamed} key="visits" label="Visits" align="right" />
 								<th scope="col" class="w-24 px-2 py-2"><span class="sr-only">Actions</span></th>
 							</tr>
 						</thead>
 						<tbody>
-							{#each data.data.unclassified as row (row.domain)}
+							{#each unnamedRows as row (row.domain)}
 								<tr class="border-t">
 									<td class="px-4 py-2 font-mono text-xs">{row.domain}</td>
 									<td class="px-4 py-2 text-right tabular-nums">{whole(row.visits)}</td>
@@ -103,6 +149,12 @@
 										</Button>
 									</td>
 								</tr>
+							{:else}
+								<tr>
+									<td colspan="3" class="px-4 py-6 text-center text-muted-foreground">
+										Nothing matches.
+									</td>
+								</tr>
 							{/each}
 						</tbody>
 					</table>
@@ -110,20 +162,27 @@
 			</section>
 		{/if}
 
+		<TableToolbar
+			controls={table}
+			label="organizations"
+			placeholder="Search by name, domain or type"
+			shown={rows.length}
+			total={data.data.organizations.length}
+		/>
 		<TableViewport label="Organizations" class="rounded-xl bg-card">
 			<table class="w-full min-w-[560px] text-sm">
 				<caption class="sr-only">Organizations</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Name</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Domain</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Type</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Updated</th>
+						<SortHeader controls={table} key="name" label="Name" />
+						<SortHeader controls={table} key="domain" label="Domain" />
+						<SortHeader controls={table} key="type" label="Type" />
+						<SortHeader controls={table} key="updated" label="Updated" align="right" />
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each data.data.organizations as organization (organization.id)}
+					{#each rows as organization (organization.id)}
 						<tr class="border-t">
 							<td class="px-4 py-2 font-medium">{organization.name}</td>
 							<td class="px-4 py-2 font-mono text-xs">{organization.domain}</td>
@@ -150,7 +209,9 @@
 					{:else}
 						<tr>
 							<td colspan="5" class="px-4 py-8 text-center text-muted-foreground">
-								No organizations yet. Add one, or import a researched list.
+								{table.narrowed
+									? 'Nothing matches.'
+									: 'No organizations yet. Add one, or import a researched list.'}
 							</td>
 						</tr>
 					{/each}

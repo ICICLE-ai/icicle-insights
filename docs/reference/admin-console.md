@@ -15,6 +15,31 @@ lists what it shows and what each control changes.
 
 The token is held in memory only. Reloading the page forgets it unless TapisUI supplies it again.
 
+## Search, sort and filter
+
+Every table in the console has the same controls above it. They work on the rows already loaded.
+
+| Control | Effect |
+|---|---|
+| Search box | Shows rows that contain every word typed, in any column the placeholder names |
+| Filter dropdowns | Narrow to one value, such as a platform or a type. Each page's dropdowns are listed below |
+| Column headers | Click to sort by that column; click again to reverse. Text sorts A to Z first, and counts and past dates largest or newest first. Due and expiry dates sort soonest first. Empty values always sort last |
+| **Clear** | Empties the search and every dropdown. Shown only while one is set |
+| Row count | *N rows*, or *N of M* while a search or filter hides rows |
+
+| Page | Dropdowns | Sorted by default |
+|---|---|---|
+| Accounts | **Platform**, **Credential** | Account |
+| Resources | **Platform**, **Kind**, **Status** (Failing, Collecting, Not collected yet, Tracked only) | Resource |
+| Releases | **Resource** | Released, newest first |
+| Metrics | None beyond the resource and metric pickers, which ask the server | Recorded, newest first |
+| Vaults | **Platform**, **Expiry** | Expires, soonest first |
+| Service tokens | **Status**, **Service** | Active tokens first, each group by expiry, soonest first |
+| Portal services | **Signed-out visits**, **Activity** | Name |
+| Organizations | **Type** in the main table. The *Waiting to be named* table has search only | Name; unnamed domains by Visits |
+| Administrators | None | Username |
+| Changes | **Who**, **Area**, **Result** | When, newest first |
+
 ## Operations
 
 *Queue health, recent failures and collection progress.* **Refresh** reloads every card.
@@ -40,7 +65,7 @@ The token is held in memory only. Reloading the page forgets it unless TapisUI s
 
 ## Resources
 
-*N resources under collection.* A filter box matches name, kind or account. Columns: **Resource**,
+*N resources under collection.* Search matches name, kind or account. Columns: **Resource**,
 **Kind**, **Account**, **Cadence**, **Last collection**, **Next collection** (*in N days*, *Not scheduled*, or — for npm and PyPI).
 **Last collection** reads *OK 3 days ago*, *Failing since yesterday*, dated from the first failure after the last success (links to **Operations**, the newest cause on hover),
 *Not collected yet*, or *Not collected* for npm and PyPI.
@@ -57,7 +82,7 @@ under the field, for example *1 to 7 days on github*.
 
 ## Releases
 
-*N releases recorded.* Filter by resource or version. Columns: **Resource**, **Version**,
+*N releases recorded.* Search matches resource or version. Columns: **Resource**, **Version**,
 **Released** (month and year).
 
 | Control | Fields or effect |
@@ -146,7 +171,7 @@ by**, **Since**. The root administrator is marked **Root**, and you are marked *
 
 *The 500 newest changes administrators made, newest first. Request contents are never kept.*
 Only admin routes are listed. An administrator's own portal visits are counted as visits, not changes.
-A filter box matches person, action or path. **Refresh** reloads.
+Search matches person, action or path. **Refresh** reloads.
 
 | Column | Shows |
 |---|---|

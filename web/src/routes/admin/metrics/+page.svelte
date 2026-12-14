@@ -11,11 +11,14 @@
 	import FormSheet from '#lib/components/admin/form-sheet.svelte';
 	import ResourcePicker from '#lib/components/admin/resource-picker.svelte';
 	import RowActions from '#lib/components/admin/row-actions.svelte';
+	import SortHeader from '#lib/components/admin/sort-header.svelte';
+	import TableToolbar from '#lib/components/admin/table-toolbar.svelte';
 	import LoadError from '#lib/components/load-error.svelte';
 	import { adminApi, isRecordable } from '#lib/admin/api.ts';
 	import type { Metric, MetricType } from '#lib/api/types.ts';
 	import { formatDate, formatRelative, METRIC_ORDER, metricLabel, whole } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
+	import { TableControls } from '#lib/table-controls.svelte.ts';
 
 	/**
 	 * The newest readings, for correcting one by hand or recording one no collector can.
@@ -44,6 +47,25 @@
 	});
 
 	const RECORDABLE = METRIC_ORDER.filter(isRecordable);
+
+	const nameOf = (m: Metric) =>
+		data.data?.names.get(m.resourceID?.toLowerCase() ?? '') ?? 'Unknown';
+	// Searching and sorting work on the readings already loaded; the resource and metric pickers
+	// above still ask the server, so they can reach readings older than the newest 100.
+	const table = new TableControls<Metric>({
+		search: (m) => `${nameOf(m)} ${metricLabel(m.type ?? '')}`,
+		columns: {
+			resource: { value: nameOf },
+			metric: { value: (m) => metricLabel(m.type ?? '') },
+			reading: { value: (m) => m.reading, firstDirection: 'desc' },
+			recorded: {
+				value: (m) => (m.recordedAt ? new Date(m.recordedAt) : null),
+				firstDirection: 'desc'
+			}
+		},
+		defaultSort: { key: 'recorded', direction: 'desc' }
+	});
+	const rows = $derived(table.apply(data.data?.metrics ?? []));
 
 	let sheetOpen = $state(false);
 	let editing = $state<Metric | null>(null);
@@ -120,20 +142,27 @@
 	{:else if !data.data}
 		<Skeleton class="h-96 rounded-xl" />
 	{:else}
+		<TableToolbar
+			controls={table}
+			label="readings"
+			placeholder="Search the readings shown by resource or metric"
+			shown={rows.length}
+			total={data.data.metrics.length}
+		/>
 		<TableViewport label="Newest metric readings" class="rounded-xl bg-card">
 			<table class="w-full min-w-[600px] text-sm">
 				<caption class="sr-only">Newest metric readings</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Resource</th>
-						<th scope="col" class="px-4 py-2 text-left font-medium">Metric</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Reading</th>
-						<th scope="col" class="px-4 py-2 text-right font-medium">Recorded</th>
+						<SortHeader controls={table} key="resource" label="Resource" />
+						<SortHeader controls={table} key="metric" label="Metric" />
+						<SortHeader controls={table} key="reading" label="Reading" align="right" />
+						<SortHeader controls={table} key="recorded" label="Recorded" align="right" />
 						<th scope="col" class="w-10 px-2 py-2"><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each [...data.data.metrics].reverse() as metric (metric.id)}
+					{#each rows as metric (metric.id)}
 						{@const name = data.data.names.get(metric.resourceID?.toLowerCase() ?? '') ?? 'Unknown'}
 						{@const derived = !isRecordable(metric.type ?? '')}
 						<tr class="border-t">
@@ -167,7 +196,7 @@
 					{:else}
 						<tr>
 							<td colspan="5" class="px-4 py-10 text-center text-muted-foreground">
-								No readings yet.
+								{table.narrowed ? 'Nothing matches.' : 'No readings yet.'}
 							</td>
 						</tr>
 					{/each}
