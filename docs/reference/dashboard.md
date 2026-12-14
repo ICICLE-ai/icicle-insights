@@ -11,7 +11,7 @@ Present on every public screen.
 |---|---|
 | **ICICLE Insights** | Returns to the overview |
 | Platform picker (**All platforms**) | Limits every screen to one platform. npm and PyPI are not offered, because they are not collected. The search box also finds resources by name; choosing one opens its page. Hidden on **Usage** |
-| **30d · 90d · 6m · 1y** | Sets the date range: 30, 90, 182 or 365 days ending today. Default **90d** |
+| **30d · 90d · 6m · 1y · YTD · All** | Sets the date range: 30, 90, 182 or 365 days ending today; **YTD** from 1 January; **All** from ICICLE's start in November 2021. Default **90d** |
 | Moon or sun button | Switches between light and dark themes |
 | **Admin**, or your username | Opens the admin console. Shows your username once you are signed in |
 
@@ -24,7 +24,7 @@ Every filter lives in the address, so a view can be bookmarked or shared.
 
 | Parameter | Screens | Values | Default |
 |---|---|---|---|
-| `range` | All | `30d`, `90d`, `6m`, `1y` | `90d` (omitted from the URL) |
+| `range` | All | `30d`, `90d`, `6m`, `1y`, `ytd`, `all` | `90d` (omitted from the URL) |
 | `platform` | Every screen except a resource page and **Usage** | `github`, `huggingface`, `patra`, `ghcr` | All platforms |
 | `metric` | Overview | A metric id, such as `stars` or `views` | `stars` |
 | `kind` | Resources | `container`, `dataset`, `model`, `package`, `repository` | All |

@@ -15,7 +15,7 @@
 	import { downloadCsv } from '#lib/csv.ts';
 	import { whole } from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
-	import { rangeLabel, scope } from '#lib/scope.svelte.ts';
+	import { rangePhrase, scope } from '#lib/scope.svelte.ts';
 
 	/**
 	 * Which ICICLE services people open and use from the portal.
@@ -140,7 +140,7 @@
 						</Card.Title>
 						<Card.Description class="text-xs">
 							{whole(total)}
-							{noun} in the last {rangeLabel()}. Each visitor counts once per service a day.
+							{noun} over {rangePhrase()}. Each visitor counts once per service a day.
 						</Card.Description>
 					</div>
 					<div class="flex flex-wrap gap-2">
@@ -178,7 +178,7 @@
 						label="{measure === 'opened' ? 'Services opened' : 'Services used'} by {audience ===
 						'signedIn'
 							? 'signed-in users'
-							: 'signed-out visitors'}, last {rangeLabel()}"
+							: 'signed-out visitors'}, {rangePhrase()}"
 					/>
 				{:else}
 					<p class="py-10 text-center text-sm text-muted-foreground">No visits in this range.</p>
@@ -200,7 +200,7 @@
 		</div>
 		<TableViewport label="Visits by service" class="rounded-xl bg-card">
 			<table class="numeric w-full min-w-[720px] text-sm">
-				<caption class="sr-only">Visits by service, last {rangeLabel()}</caption>
+				<caption class="sr-only">Visits by service, {rangePhrase()}</caption>
 				<thead class="bg-muted text-xs text-muted-foreground">
 					<tr>
 						<th scope="col" class="px-4 py-2 text-left font-medium">Service</th>
@@ -253,7 +253,7 @@
 		resourceName="the portal"
 		from={scope().from}
 		to={scope().to}
-		rangeText={rangeLabel()}
+		rangeText={rangePhrase()}
 		hideWhenEmpty
 	/>
 </div>

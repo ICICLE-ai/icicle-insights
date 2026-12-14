@@ -13,24 +13,67 @@ import { PLATFORMS } from '#lib/format.ts';
  * from here, so all of them agree on what is being shown.
  */
 
+/**
+ * The date ranges every screen offers.
+ *
+ * `label` names a range on its own ("Year to date"); `phrase` fits inside a sentence ("change
+ * over this year so far"). The rolling ranges count back from today; Year to date starts on
+ * 1 January, UTC, like every day here.
+ */
 export const RANGES = [
-	{ id: '30d', label: '30 days', days: 30 },
-	{ id: '90d', label: '90 days', days: 90 },
-	{ id: '6m', label: '6 months', days: 182 },
-	{ id: '1y', label: '1 year', days: 365 }
+	{ id: '30d', short: '30d', label: 'Last 30 days', phrase: 'the last 30 days', days: 30 },
+	{ id: '90d', short: '90d', label: 'Last 90 days', phrase: 'the last 90 days', days: 90 },
+	{ id: '6m', short: '6m', label: 'Last 6 months', phrase: 'the last 6 months', days: 182 },
+	{ id: '1y', short: '1y', label: 'Last year', phrase: 'the last year', days: 365 },
+	{ id: 'ytd', short: 'YTD', label: 'Year to date', phrase: 'this year so far', days: null },
+	{ id: 'all', short: 'All', label: 'All time', phrase: 'all time', days: null }
 ] as const;
 
 export type RangeID = (typeof RANGES)[number]['id'];
 
 const DEFAULT_RANGE: RangeID = '90d';
 
+/**
+ * Where All time starts: ICICLE's founding, so nothing the institute did is left out.
+ *
+ * Series begin on the first day anything in scope has a value, so the years before collection
+ * began draw nothing rather than a flat line.
+ */
+export const ALL_TIME_FROM = '2021-11-01';
+
+/** The widest span the API accepts, in days, as `InsightsController.maxSpanDays` sets it. */
+export const MAX_SPAN_DAYS = 3653;
+
+const DAY_MS = 86_400_000;
+
 export function rangeID(): RangeID {
 	const value = page.url.searchParams.get('range');
 	return RANGES.some((range) => range.id === value) ? (value as RangeID) : DEFAULT_RANGE;
 }
 
+const current = () => RANGES.find((range) => range.id === rangeID())!;
+
+/** The range inside a sentence: "over {rangePhrase()}" reads "over the last 90 days". */
+export function rangePhrase(): string {
+	return current().phrase;
+}
+
+/** The range on its own, as a heading or list item reads it: "Last 90 days". */
 export function rangeLabel(): string {
-	return RANGES.find((range) => range.id === rangeID())!.label;
+	return current().label;
+}
+
+/** The first and last day of a range ending `now`, both `YYYY-MM-DD` in UTC. */
+export function rangeDays(id: RangeID, now: number = Date.now()): { from: string; to: string } {
+	const to = isoDay(now);
+	const range = RANGES.find((r) => r.id === id)!;
+	let from: string;
+	if (range.days !== null) from = isoDay(now - (range.days - 1) * DAY_MS);
+	else if (id === 'ytd') from = `${to.slice(0, 4)}-01-01`;
+	else from = ALL_TIME_FROM;
+	// Never wider than the API allows; All time would outgrow it after ten years.
+	const earliest = isoDay(now - (MAX_SPAN_DAYS - 1) * DAY_MS);
+	return { from: from < earliest ? earliest : from, to };
 }
 
 export function platformParam(): Platform | null {
@@ -40,9 +83,7 @@ export function platformParam(): Platform | null {
 
 /** The scope for data calls. A resource page passes its own id; other pages leave it null. */
 export function scope(resourceID: string | null = null): Scope {
-	const days = RANGES.find((range) => range.id === rangeID())!.days;
-	const to = isoDay(Date.now());
-	const from = isoDay(Date.now() - (days - 1) * 86_400_000);
+	const { from, to } = rangeDays(rangeID());
 	return { from, to, platform: resourceID ? null : platformParam(), resourceID };
 }
 

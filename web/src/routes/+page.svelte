@@ -22,7 +22,14 @@
 		pluralize
 	} from '#lib/format.ts';
 	import { query } from '#lib/query.svelte.ts';
-	import { bucketFor, platformParam, rangeLabel, scope, setParams } from '#lib/scope.svelte.ts';
+	import {
+		bucketFor,
+		platformParam,
+		rangeLabel,
+		rangePhrase,
+		scope,
+		setParams
+	} from '#lib/scope.svelte.ts';
 
 	const overview = query(async () => {
 		const current = scope();
@@ -98,7 +105,7 @@
 			<h1 class="text-xl font-semibold tracking-tight">{scopeName}</h1>
 			<p class="text-sm text-muted-foreground">
 				{#if overview.data}
-					{pluralize(ids.size, 'resource')} · last {rangeLabel()} · {formatDate(
+					{pluralize(ids.size, 'resource')} · {rangeLabel()} · {formatDate(
 						overview.data.summary.from
 					)} to {formatDate(overview.data.summary.to)}
 				{:else}&nbsp;{/if}
@@ -159,9 +166,9 @@
 			     this range yet, as GHCR's had not before its first sweep. -->
 			{#if trending.length === 0 && lifetime.length > 0}
 				<div class="rounded-xl border bg-card p-6 text-sm text-muted-foreground">
-					No current readings for {scopeName} in the last {rangeLabel()}. The lifetime totals above
-					are kept between collections; current figures, charts and the resource table appear after
-					the next collection.
+					No current readings for {scopeName} over {rangePhrase()}. The lifetime totals above are
+					kept between collections; current figures, charts and the resource table appear after the
+					next collection.
 				</div>
 			{/if}
 
@@ -192,7 +199,7 @@
 							{:else if detail.data}
 								<TrendChart
 									series={chartSeries}
-									label="{metricLabel(selectedTile.type)}, total by platform, last {rangeLabel()}"
+									label="{metricLabel(selectedTile.type)}, total by platform, {rangePhrase()}"
 								/>
 							{:else}
 								<Skeleton class="h-[260px]" />
@@ -217,7 +224,7 @@
 					<Card.Header>
 						<Card.Title>Resources</Card.Title>
 						<Card.Description>
-							Resources reporting {metricLabel(selected).toLowerCase()}, with change over the last {rangeLabel()}.
+							Resources reporting {metricLabel(selected).toLowerCase()}, with change over {rangePhrase()}.
 							<a href="/resources" class="underline-offset-4 hover:underline">See every resource</a>
 						</Card.Description>
 					</Card.Header>

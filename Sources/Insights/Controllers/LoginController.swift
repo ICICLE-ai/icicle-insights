@@ -27,9 +27,9 @@ struct LoginController: RouteCollection {
   /// adding a day's sources, or two years of days, can never overflow.
   static let maxLogins = 10_000_000
 
-  /// Oldest day accepted, in days before today. Matches the widest range the read serves, which
-  /// is also what the one-time backfill sends.
-  static let maxAgeDays = InsightsController.maxSpanDays
+  /// Oldest day accepted, in days before today: two years, which is what the one-time backfill
+  /// sends. Kept apart from the read's span, which grew to ten years for All time.
+  static let maxAgeDays = 731
 
   /// Mounts the resource-scoped webhook and the public series.
   func boot(routes: any RoutesBuilder) throws {
