@@ -1034,9 +1034,6 @@ export interface components {
 			kinds: components['schemas']['VisitKindCount'][];
 			to: string;
 			service?: string | null;
-			grouped: boolean;
-			/** Format: int64 */
-			minimumPublicCount: number;
 			organizations: components['schemas']['VisitOrganizationCount'][];
 			from: string;
 		};

@@ -64,8 +64,6 @@ enum VisitOrganization {
   static let provider = "provider"
   /// A username whose domain is not a well-formed domain name.
   static let unknown = "unknown"
-  /// Organizations too small to show publicly, merged in the breakdown. Never stored.
-  static let other = "other"
 
   /// Providers anyone can sign up with. A visit from one says nothing about an institution.
   ///

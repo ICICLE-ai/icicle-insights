@@ -10,15 +10,11 @@ import struct Foundation.UUID
 /// Visits keep only the email domain of a signed-in visitor (see ``VisitOrganization``). This
 /// controller names those domains and reads the counts back by organization.
 ///
-/// A small organization's count can point at one person: "1 visit from a five-person company"
-/// is nearly a name. So the public breakdown moves every day on which fewer than
-/// ``minimumPublicCount`` people from an organization opened or used a service into one
-/// "Other organizations" row. Administrators see every row.
+/// Every organization is shown by name, to everyone. Small organizations used to be merged into
+/// one "Other organizations" row for public readers, so a count of one could not point at a
+/// person. ICICLE chose to show them all: the row hid partners such as TACC from the people the
+/// breakdown is for, and only counts and domains are ever published.
 struct OrganizationController: RouteCollection {
-  /// Below this many people on one day, for one service and event, an organization's visits are
-  /// merged for public readers.
-  static let minimumPublicCount = 5
-
   /// Most organizations one import may carry. Enough for a researched list, small enough to keep
   /// the request bounded.
   static let maximumImport = 2000
@@ -30,8 +26,7 @@ struct OrganizationController: RouteCollection {
         tags: "Insights",
         summary: "Signed-in visits per organization",
         description:
-          "Days on which fewer than \(Self.minimumPublicCount) people from an organization "
-          + "opened or used a service are merged into one row, except for administrators.",
+          "Every organization by name. Sign-ins through Google, GitHub or ORCID are left out.",
         query: .type(BreakdownQuery.self),
         response: .type(VisitOrganizationBreakdown.self)
       )
@@ -100,18 +95,10 @@ struct OrganizationController: RouteCollection {
       throw Abort(.internalServerError, reason: "Visits need an SQL database.")
     }
 
-    let grouped = req.auth.get(TapisUser.self)?.isAdmin != true
     let filter: SQLQueryString = service.map { "AND s.portal_id = \(bind: $0)" } ?? ""
-    // For the public, a daily row under the threshold counts toward "Other organizations".
-    // Thresholding the range's sum instead let one person who visited on five days be named,
-    // and sliding `from` a day at a time then dated each visit. A daily row counts distinct
-    // people, so every number left under a name comes from days with enough people behind it.
-    let small: SQLQueryString =
-      grouped ? "d.count < \(bind: Self.minimumPublicCount)" : "false"
     let rows = try await sql.raw(
       """
-      SELECT CASE WHEN \(small) THEN \(bind: VisitOrganization.other) ELSE d.organization END
-          AS organization,
+      SELECT d.organization AS organization,
         s.portal_id AS "portalID", s.name, d.event, sum(d.count)::bigint AS count
       FROM service_visit_daily d JOIN portal_services s ON s.id = d.service_id
       WHERE d.audience = \(bind: VisitAudience.signedIn.rawValue)
@@ -140,14 +127,8 @@ struct OrganizationController: RouteCollection {
     }
 
     let shown = byOrganization.map { key, services in
-      key == VisitOrganization.other
-        ? Self.count(
-          key: key, name: "Other organizations", kind: "grouped",
-          services: Array(services.values))
-        : Self.count(key: key, organization: named[key], services: Array(services.values))
+      Self.count(key: key, organization: named[key], services: Array(services.values))
     }
-    // Built from the rows as shown, so the merged visits stay under "grouped". Totals by type
-    // taken before merging gave a small organization away whenever few share its type.
     let kinds = Dictionary(grouping: shown, by: \.kind).map { kind, members in
       VisitKindCount(
         kind: kind, opened: members.reduce(0) { $0 + $1.opened },
@@ -158,13 +139,7 @@ struct OrganizationController: RouteCollection {
       from: scope.fromDay,
       to: scope.toDay,
       service: service,
-      grouped: grouped,
-      minimumPublicCount: Self.minimumPublicCount,
-      organizations: shown.sorted {
-        // The merged row goes last whatever its size, so it never reads as the leader.
-        ($0.kind != "grouped" ? 1 : 0, $0.opened, $1.name)
-          > ($1.kind != "grouped" ? 1 : 0, $1.opened, $0.name)
-      },
+      organizations: shown.sorted { ($0.opened, $1.name) > ($1.opened, $0.name) },
       kinds: kinds.sorted { ($0.opened, $1.kind) > ($1.opened, $0.kind) },
     )
   }
