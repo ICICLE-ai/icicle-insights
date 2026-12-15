@@ -52,7 +52,7 @@ token of their own, issued under **Service tokens** with **Issue sign-ins token*
 
 A metrics token is refused even though it is a valid credential. It was issued to report one
 resource, and sign-ins would let it put any text on the public chart. The sign-ins token is
-refused on the metrics route for the same reason.
+refused on the metrics route because it belongs to no resource it could report.
 
 An earlier design filed sign-ins under a portal resource named by `LOGIN_RESOURCE_ID`. Every
 resource is collected from its account's platform, and the portal has nothing to collect, so that

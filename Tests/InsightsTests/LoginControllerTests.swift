@@ -162,7 +162,51 @@ struct LoginControllerTests {
       try await post(
         .init(day: day(1), sources: []), token: first.token, on: app, expect: .unauthorized)
       try await post(.init(day: day(1), sources: []), token: second.token, on: app)
-      #expect(first.record.resource == nil)
+      #expect(first.record.$resource.id == nil)
+    }
+  }
+
+  @Test
+  func `An administrator may post sign-ins`() async throws {
+    try await withInsightsApp { app in
+      try await app.testing().test(
+        .POST, "api/logins", headers: app.adminAuth,
+        beforeRequest: { req in
+          try req.content.encode(LoginDayReport(day: day(1), sources: []))
+        },
+        afterResponse: { res async throws in #expect(res.status == .ok) },
+      )
+      #expect(try await LoginDay.query(on: app.db).count() == 1)
+    }
+  }
+
+  @Test
+  func `An expired sign-ins token is refused`() async throws {
+    try await withInsightsApp { app in
+      // Expiry is in the signed token, so the record alone cannot make it lapse.
+      let jti = UUID()
+      try await ServiceToken(
+        jti: jti, resourceID: nil, purpose: .logins, label: "lapsed",
+        expiresAt: Date().addingTimeInterval(-60)
+      ).create(on: app.db)
+      let token = try await signWebhookToken(
+        resourceID: nil, purpose: .logins, jti: jti, expires: Date().addingTimeInterval(-60))
+
+      try await post(
+        .init(day: day(1), sources: []), token: token, on: app, expect: .unauthorized)
+      #expect(try await LoginDay.query(on: app.db).count() == 0)
+    }
+  }
+
+  @Test
+  func `The database refuses a second live sign-ins token`() async throws {
+    try await withInsightsApp { app in
+      _ = try await issueSignInsToken(on: app)
+      // Inserted directly, as a second issue racing the first would, past the revoke step.
+      let racing = ServiceToken(
+        jti: UUID(), resourceID: nil, purpose: .logins, label: "racing",
+        expiresAt: Date().addingTimeInterval(86_400))
+      await #expect(throws: (any Error).self) { try await racing.create(on: app.db) }
     }
   }
 

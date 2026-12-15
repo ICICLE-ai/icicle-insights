@@ -12,10 +12,20 @@ import SQLKit
 /// - `service_tokens.purpose`: `metrics` (bound to one resource, as before) or `logins`.
 /// - The sign-in tables lose `resource_id`; a day is unique on its own.
 ///
-/// The sign-in tables are emptied first. No deployment had received a sign-in when this shipped,
-/// and rows from several resources could not collapse onto one day without breaking its key.
+/// Counts already stored keep their days. Only one resource could ever take sign-ins, so dropping
+/// `resource_id` cannot make two rows share a day; if it somehow would, the migration stops instead
+/// of guessing which to keep.
+///
+/// One live sign-ins token at a time is enforced by a partial unique index, so two administrators
+/// issuing at the same moment cannot leave both tokens live.
 struct SignInTokens: AsyncMigration {
+  /// Applies every step in one transaction. Fluent's migrator does not wrap a migration in one, and
+  /// a half-applied run would fail every retry on the column it had already added.
   func prepare(on database: any Database) async throws {
+    try await database.transaction { try await apply(on: $0) }
+  }
+
+  private func apply(on database: any Database) async throws {
     guard let sql = database as? any SQLDatabase else { return }
     let purposes = ServiceTokenPurpose.allCases.map { "'\($0.rawValue)'" }.joined(separator: ", ")
     try await sql.raw(
@@ -28,8 +38,23 @@ struct SignInTokens: AsyncMigration {
           CHECK ((purpose = 'metrics') = (resource_id IS NOT NULL))
       """
     ).run()
+    try await sql.raw(
+      """
+      CREATE UNIQUE INDEX service_tokens_one_live_sign_ins
+        ON service_tokens (purpose) WHERE purpose = 'logins' AND revoked_at IS NULL
+      """
+    ).run()
 
-    try await sql.raw("TRUNCATE login_source_daily, login_days").run()
+    struct Count: Decodable { let resources: Int }
+    let stored = try await sql.raw(
+      "SELECT count(DISTINCT resource_id)::int AS resources FROM login_days"
+    ).first(decoding: Count.self)
+    if let stored, stored.resources > 1 {
+      throw MigrationError(
+        "Sign-ins are stored under \(stored.resources) resources. Keep one resource's rows in "
+          + "login_days and login_source_daily, then run the migration again.")
+    }
+
     // Dropping the column drops the unique keys that included it.
     try await sql.raw(
       """
@@ -50,6 +75,10 @@ struct SignInTokens: AsyncMigration {
   /// Restores the resource columns, empty. Sign-in tokens and counts cannot be given a resource
   /// they never had, so both are deleted.
   func revert(on database: any Database) async throws {
+    try await database.transaction { try await unapply(on: $0) }
+  }
+
+  private func unapply(on database: any Database) async throws {
     guard let sql = database as? any SQLDatabase else { return }
     try await sql.raw("TRUNCATE login_source_daily, login_days").run()
     for table in ["login_source_daily", "login_days"] {
@@ -71,6 +100,7 @@ struct SignInTokens: AsyncMigration {
       "ALTER TABLE login_days DROP CONSTRAINT login_days_day_key, ADD UNIQUE (resource_id, day)"
     ).run()
 
+    try await sql.raw("DROP INDEX service_tokens_one_live_sign_ins").run()
     try await sql.raw("DELETE FROM service_tokens WHERE purpose <> 'metrics'").run()
     try await sql.raw(
       """
@@ -82,4 +112,10 @@ struct SignInTokens: AsyncMigration {
       """
     ).run()
   }
+}
+
+/// Stops a migration with a message an operator can act on.
+private struct MigrationError: Error, CustomStringConvertible {
+  let description: String
+  init(_ description: String) { self.description = description }
 }

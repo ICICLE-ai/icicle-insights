@@ -60,7 +60,7 @@ one process only, and the processes then disagree.
 | `VISIT_ORIGINS` | unset | Comma-separated sites allowed to post `/api/visits`, such as `https://icicleai.tapis.io`. Each is also allowed through CORS. The dashboard's own origin is always accepted |
 | `FRAME_ANCESTORS` | unset, framing denied | Comma-separated origins allowed to frame the dashboard, such as `https://icicleai.tapis.io` |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Requests per minute per client address on `/api` |
-| `WEBHOOK_RATE_LIMIT_PER_MINUTE` | `60` | Requests per minute per service token on the service metrics route |
+| `WEBHOOK_RATE_LIMIT_PER_MINUTE` | `60` | Requests per minute per service token on the service metrics route and `/api/logins` |
 
 ## Tokens and alerts
 

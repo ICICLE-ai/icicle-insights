@@ -82,7 +82,7 @@ final class ServiceToken: Model, @unchecked Sendable {
 /// Stored as text with a check, like `LoginSourceKind`, so adding a purpose needs no enum
 /// migration.
 enum ServiceTokenPurpose: String, Codable, CaseIterable, Sendable {
-  /// Metrics and releases for the one resource the token belongs to.
+  /// Metrics for the one resource the token belongs to.
   case metrics
   /// The portal's daily sign-in counts, which belong to no resource.
   case logins

@@ -120,7 +120,20 @@ struct ServiceTokenIssuer: Sendable {
     )
 
     // Revoking the predecessor and creating the replacement must not half-happen: one leaves no
-    // working token, the other leaves two.
+    // working token, the other leaves two. Two sign-ins issues at once both pass the revoke step;
+    // the index allowing one live sign-ins token refuses the second insert, answered as a 409.
+    try await conflictOnUniqueViolation("Another token was issued at the same moment. Try again.") {
+      try await issueTransaction(record: record, superseding: superseding)
+    }
+
+    return Issued(token: token, record: record)
+  }
+
+  /// Revokes the tokens `record` replaces and creates it, in one transaction.
+  private func issueTransaction(
+    record: ServiceToken,
+    superseding: @escaping @Sendable (QueryBuilder<ServiceToken>) -> QueryBuilder<ServiceToken>,
+  ) async throws {
     try await db.transaction { db in
       let superseded = try await superseding(ServiceToken.query(on: db))
         .filter(\.$revokedAt == nil)
@@ -134,8 +147,6 @@ struct ServiceTokenIssuer: Sendable {
 
       try await record.create(on: db)
     }
-
-    return Issued(token: token, record: record)
   }
 
   /// Withdraws a token. Takes effect on its next request — the lookup is live, not cached.

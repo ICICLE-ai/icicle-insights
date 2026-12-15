@@ -63,8 +63,8 @@ Requests under `/api` then pass, in order:
 2. **Two authenticators.** One recognises Tapis user tokens. The other recognises service tokens.
    Neither rejects anything, so anonymous reads work.
 3. **The route's own requirement.** Writes demand an administrator. The service metrics route
-   accepts an administrator or the one service its token names. This is the only place a 401 or 403
-   comes from.
+   accepts an administrator or the one service its token names. `POST /api/logins` accepts an
+   administrator or the sign-ins token. This is the only place a 401 or 403 comes from.
 
 Any other path that is not a file gets the dashboard's `index.html`, so links such as
 `/resources/{id}` work on reload. Unknown `/api` paths still answer a JSON 404.

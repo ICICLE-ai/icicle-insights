@@ -21,7 +21,8 @@ fetched once at startup, so no request waits on Tapis. A token from another tena
 signed one, is ignored.
 
 **Services** are deployed ICICLE programs that report their own usage. They carry a service token
-that Insights issued. It names one resource and may only post readings to that resource.
+that Insights issued. A metrics token names one resource and may only post readings to it. The
+one sign-ins token names no resource and may only post the portal's daily sign-ins.
 
 Both kinds of token arrive the same way, as a bearer token. The server tries both checks on every
 request, and neither check ever turns a request away. Each simply recognises its own kind of token
@@ -31,7 +32,7 @@ or stays silent. A request with no recognisable token continues anonymously.
 
 Only the route itself refuses a request. A route that changes the catalog requires an
 administrator. The service reporting route accepts an administrator, or the one service its token
-names. An unrecognised caller gets 401. A recognised caller without permission gets 403. Neither
+names. `POST /api/logins` accepts an administrator or the sign-ins token. An unrecognised caller gets 401. A recognised caller without permission gets 403. Neither
 answer says which token was tried or why it failed.
 
 ## Who is an administrator
@@ -59,12 +60,13 @@ token only for display.
 ## Service tokens
 
 Service tokens are signed by Insights with keys kept in Tapis Vault, apart from the key used for
-Tapis tokens. Each token records the resource it may write to, a label and an expiry of up to a
-year.
+Tapis tokens. Each token records what it may post, a label and an expiry of up to a year. A
+metrics token also records its resource. The sign-ins token has none.
 
 The database keeps a record of each token but never its value. A token is shown once, when issued.
 Revoking it takes effect on its next request. Issuing a new token for a service revokes the old
-one, so each service holds one live token.
+one, so each service holds one live token. The same holds for the sign-ins token, and the database
+refuses a second live one.
 
 Rotating the signing key adds a new key and keeps the old ones. Existing tokens keep working until
 they expire, so rotation never takes a service offline.

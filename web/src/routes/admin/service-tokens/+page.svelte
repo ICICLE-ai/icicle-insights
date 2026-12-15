@@ -166,8 +166,8 @@
 	{:else}
 		{#if data.data.services.length === 0}
 			<p class="rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
-				No resources of kind “service” are registered, so there is nothing to issue a token for. Add
-				one under Resources first.
+				No resources of kind “service” are registered, so only the sign-ins token can be issued. Add
+				a service under Resources to issue it a token.
 			</p>
 		{/if}
 		<p class="text-sm text-muted-foreground">
