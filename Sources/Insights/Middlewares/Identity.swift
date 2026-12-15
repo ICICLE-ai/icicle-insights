@@ -17,15 +17,18 @@ struct TapisUser: Authenticatable, Sendable {
 
 /// A deployed ICICLE service, authenticated by the webhook token it was issued.
 ///
-/// Never an admin, and never broadly permitted: it may post metrics for exactly one resource.
-/// Which one is fixed at mint time and carried in the token's signature, so it cannot be
-/// widened by the caller.
+/// Never an admin, and never broadly permitted. A metrics token posts for exactly one resource;
+/// a sign-ins token posts only the portal's daily sign-ins. Both are fixed at mint time and carried
+/// in the token's signature and its record, so neither can be widened by the caller.
 struct ServiceClient: Authenticatable, Sendable {
   /// The token's `jti`, matched against a live ``ServiceToken`` row on every request.
   let jti: UUID
 
-  /// The single resource this caller may write to.
-  let resourceID: Resource.IDValue
+  /// What this caller may post.
+  let purpose: ServiceTokenPurpose
+
+  /// The single resource a metrics caller may write to. Nil for a sign-ins caller.
+  let resourceID: Resource.IDValue?
 
   /// Operator-chosen deployment name, for logs and request attribution.
   let label: String

@@ -21,16 +21,11 @@
 	 * *Other* as well.
 	 */
 	let {
-		resourceID,
-		resourceName,
 		from,
 		to,
 		rangeText,
 		hideWhenEmpty = false
 	}: {
-		/** One resource, or every resource that reports sign-ins, which is only the portal's. */
-		resourceID?: string;
-		resourceName: string;
 		from: string;
 		to: string;
 		rangeText: string;
@@ -50,9 +45,7 @@
 	const KIND_ORDER: LoginSourceKind[] = ['tacc', 'institution', 'globus_id'];
 	const NAMED_LINES = 5;
 
-	const data = query(() =>
-		api<LoginSeries>('/insights/logins', { query: { from, to, resourceID, groupBy } })
-	);
+	const data = query(() => api<LoginSeries>('/insights/logins', { query: { from, to, groupBy } }));
 
 	const label = (group: LoginGroup) =>
 		group.key === 'other'
@@ -112,7 +105,7 @@
 						{#if reported}
 							{whole(total)} sign-ins over {whole(reported)} reported days over {rangeText}
 						{:else}
-							How people sign in to {resourceName}
+							How people sign in to the portal
 						{/if}
 					</Card.Description>
 				</div>
@@ -139,7 +132,7 @@
 			{:else}
 				<CountChart
 					height={240}
-					label="Sign-ins to {resourceName} by {groupBy}, {rangeText}"
+					label="Sign-ins to the portal by {groupBy}, {rangeText}"
 					series={lines}
 				/>
 				{#if groupBy === 'source'}

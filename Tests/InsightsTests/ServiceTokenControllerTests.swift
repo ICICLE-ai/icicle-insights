@@ -279,4 +279,58 @@ struct ServiceTokenControllerTests {
       )
     }
   }
+
+  @Test
+  func `A sign-ins token is minted for no resource and points at the sign-ins route`()
+    async throws
+  {
+    try await withInsightsApp { app in
+      try await app.testing().test(
+        .POST, "api/service-tokens", headers: app.adminAuth,
+        beforeRequest: { req in
+          try req.content.encode(ServiceToken.Create(purpose: .logins, label: "tapis-sign-ins"))
+        },
+        afterResponse: { res async throws in
+          #expect(res.status == .created)
+          let body = try res.content.decode(ServiceToken.Minted.self)
+          #expect(body.endpoint == "/api/logins")
+          #expect(body.serviceToken.purpose == .logins)
+          #expect(body.serviceToken.resourceID == nil)
+        },
+      )
+    }
+  }
+
+  @Test
+  func `A sign-ins token with a resource is refused`() async throws {
+    try await withInsightsApp { app in
+      let account = try await makeAccount(on: app.db)
+      let resource = try await makeResource(
+        on: app.db, accountID: try account.requireID(), type: .service)
+
+      try await app.testing().test(
+        .POST, "api/service-tokens", headers: app.adminAuth,
+        beforeRequest: { req in
+          try req.content.encode(
+            ServiceToken.Create(
+              purpose: .logins, resourceID: try resource.requireID(), label: "tapis-sign-ins"))
+        },
+        afterResponse: { res async throws in #expect(res.status == .badRequest) },
+      )
+      #expect(try await ServiceToken.query(on: app.db).count() == 0)
+    }
+  }
+
+  @Test
+  func `A metrics token without a resource is refused`() async throws {
+    try await withInsightsApp { app in
+      try await app.testing().test(
+        .POST, "api/service-tokens", headers: app.adminAuth,
+        beforeRequest: { req in
+          try req.content.encode(ServiceToken.Create(label: "nowhere"))
+        },
+        afterResponse: { res async throws in #expect(res.status == .badRequest) },
+      )
+    }
+  }
 }

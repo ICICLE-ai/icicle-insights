@@ -2,7 +2,7 @@ import Vapor
 
 import struct Foundation.Date
 
-/// `POST /api/resources/{resourceID}/logins`: one completed UTC day of sign-in counts.
+/// `POST /api/logins`: one completed UTC day of sign-in counts.
 struct LoginDayReport: Content {
   /// `YYYY-MM-DD`, UTC. Must be a completed day: before today, and at most two years back.
   var day: String
@@ -73,10 +73,4 @@ struct LoginPoint: Content, Equatable {
   /// The sum of each source's distinct people. Someone who used two sources that day is
   /// counted in both, so a group's figure can exceed the people behind it.
   var uniqueUsers: Int
-}
-
-/// `GET /api/admin/logins`: where sign-in counts may be posted.
-struct LoginSettings: Content {
-  /// The resource from `LOGIN_RESOURCE_ID`, or nil when it is unset and every post is refused.
-  var resourceID: UUID?
 }

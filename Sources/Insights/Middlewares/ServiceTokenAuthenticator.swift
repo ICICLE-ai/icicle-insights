@@ -69,9 +69,12 @@ struct ServiceTokenAuthenticator: AsyncBearerAuthenticator {
       return
     }
 
+    // The record, not the claims, decides the purpose: the two always agree for a token this
+    // server minted, and the record is the one an administrator can see.
     request.auth.login(
       ServiceClient(
         jti: jti,
+        purpose: record.purpose,
         resourceID: record.$resource.id,
         label: record.label,
       )

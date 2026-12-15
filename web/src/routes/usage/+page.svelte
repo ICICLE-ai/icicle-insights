@@ -246,14 +246,7 @@
 		<OrganizationBreakdown services={data.data.services} />
 	{/if}
 
-	<!-- Who signs in, beside what they open and use. Only the portal's resource takes sign-ins
-		(LOGIN_RESOURCE_ID), so the series across every resource is the portal's. Hidden until
-		Tapis reports its first day. -->
-	<LoginSourcesCard
-		resourceName="the portal"
-		from={scope().from}
-		to={scope().to}
-		rangeText={rangePhrase()}
-		hideWhenEmpty
-	/>
+	<!-- Who signs in, beside what they open and use. Tapis posts these with the sign-ins token,
+		so they describe the portal as a whole. Hidden until Tapis reports its first day. -->
+	<LoginSourcesCard from={scope().from} to={scope().to} rangeText={rangePhrase()} hideWhenEmpty />
 </div>

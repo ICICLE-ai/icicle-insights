@@ -8,10 +8,12 @@ import struct Foundation.UUID
 
 /// Daily portal sign-in counts by source: the webhook Tapis posts to, and the public read.
 ///
-/// Tapis counts sign-ins per source each day and posts the totals. Nothing that names a person
-/// crosses this boundary: a post carries a source's name and two counts. The read folds any
-/// source with fewer than five people that day into `other`, so a small institution's one user
-/// cannot be picked out on the public dashboard.
+/// Tapis counts sign-ins per source each day and posts the totals to `POST /api/logins` with the
+/// sign-ins token, which belongs to no resource: the counts describe the portal as a whole.
+///
+/// Nothing that names a person crosses this boundary: a post carries a source's name and two
+/// counts. The read folds any source with fewer than five people that day into `other`, so a
+/// small institution's one user cannot be picked out on the public dashboard.
 struct LoginController: RouteCollection {
   /// Below this many people on a day, a source is shown only as part of `other`.
   static let minimumNamedUsers = 5
@@ -31,13 +33,13 @@ struct LoginController: RouteCollection {
   /// sends. Kept apart from the read's span, which grew to ten years for All time.
   static let maxAgeDays = 731
 
-  /// Mounts the resource-scoped webhook and the public series.
+  /// Mounts the webhook and the public series.
   func boot(routes: any RoutesBuilder) throws {
-    // Scoped and limited exactly like the metrics webhook: the token names one resource, and the
-    // per-token limit counts only callers the scope check let through. The body cap is explicit
-    // so a backfill day with many sources is never cut off by Vapor's 16 KB default.
-    routes.grouped("resources", ":resourceID", "logins")
-      .grouped(Require.resourceScoped)
+    // Only the sign-ins token, or an admin. The per-token limit counts only callers that check let
+    // through. The body cap is explicit so a backfill day with many sources is never cut off by
+    // Vapor's 16 KB default.
+    routes.grouped("logins")
+      .grouped(Require.signIns)
       .grouped(RateLimiter.perServiceToken)
       .on(.POST, body: .collect(maxSize: "1mb"), use: record)
       .openAPI(
@@ -46,14 +48,6 @@ struct LoginController: RouteCollection {
         description: "Replaces whatever was stored for that day. Counts only, never identities.",
         body: .type(LoginDayReport.self),
         response: .type(LoginDayReceipt.self),
-        auth: .bearer()
-      )
-
-    routes.grouped("admin").grouped(Require.admin).get("logins", use: settings)
-      .openAPI(
-        tags: "Admin Insights",
-        summary: "Which resource takes sign-in counts",
-        response: .type(LoginSettings.self),
         auth: .bearer()
       )
 
@@ -72,52 +66,25 @@ struct LoginController: RouteCollection {
     var from: String?
     /// Last day, inclusive, `YYYY-MM-DD`, UTC. Defaults to today.
     var to: String?
-    /// Only this resource. Every service resource when omitted.
-    var resourceID: UUID?
     /// `kind` (default) or `source`.
     var groupBy: LoginGrouping?
 
     enum CodingKeys: String, CodingKey {
-      case from, to, resourceID, groupBy
+      case from, to, groupBy
     }
-  }
-
-  @Sendable
-  /// The resource named in `LOGIN_RESOURCE_ID`, so the console can say where sign-ins go.
-  ///
-  /// Without it, a token issued to the wrong service fails every post with 403, and nothing in
-  /// the console explains why.
-  func settings(req: Request) async throws -> LoginSettings {
-    LoginSettings(resourceID: req.application.loginResourceID)
   }
 
   // MARK: - Webhook
 
   @Sendable
-  /// Stores one day's counts for the resource in the path, replacing that day's earlier post.
+  /// Stores one day's counts, replacing that day's earlier post.
   ///
   /// Replace rather than add, so delivery can be at least once: Tapis resends the last three days
   /// every run, and a retried or repeated post leaves the same rows behind. The delete, the
   /// inserts and the reported-day mark commit together or not at all.
   func record(req: Request) async throws -> LoginDayReceipt {
-    guard let resourceID = req.parameters.get("resourceID", as: UUID.self) else {
-      throw Abort(.badRequest, reason: "'resourceID' must be a UUID.")
-    }
     let report = try req.content.decode(LoginDayReport.self)
     let (day, counts) = try Self.validate(report, now: Date())
-
-    guard let resource = try await Resource.find(resourceID, on: req.db) else {
-      throw Abort(.badRequest, reason: "Resource with ID: \(resourceID), not found.")
-    }
-    guard resource.type == .service else {
-      throw Abort(.badRequest, reason: "Sign-ins can only be recorded for a service resource.")
-    }
-    // A resource-scoped token is issued for metrics too, so the scope alone would let any
-    // service's token write sign-ins and put any text on the public chart. Only the resource
-    // named in `LOGIN_RESOURCE_ID`, the portal's, takes them.
-    guard resourceID == req.application.loginResourceID else {
-      throw Abort(.forbidden, reason: "This resource does not take sign-ins.")
-    }
 
     // Two posts for the same new source or day can race. The loser hits a unique key, and a 409
     // tells Tapis to retry, which then succeeds against the winner's rows. Only a unique key:
@@ -133,21 +100,19 @@ struct LoginController: RouteCollection {
         }
         try await sql.raw(
           """
-          INSERT INTO login_days (id, resource_id, day, reported_at)
-          VALUES (\(bind: UUID()), \(bind: resourceID), \(bind: day)::date, now())
-          ON CONFLICT (resource_id, day) DO UPDATE SET reported_at = excluded.reported_at
+          INSERT INTO login_days (id, day, reported_at)
+          VALUES (\(bind: UUID()), \(bind: day)::date, now())
+          ON CONFLICT (day) DO UPDATE SET reported_at = excluded.reported_at
           """
         ).run()
 
         let sourceIDs = try await Self.sourceIDs(for: counts, on: tx)
 
         try await LoginSourceDaily.query(on: tx)
-          .filter(\.$resource.$id == resourceID)
           .filter(\.$day == day)
           .delete()
         try await counts.map { count in
           LoginSourceDaily(
-            resourceID: resourceID,
             sourceID: sourceIDs[Self.key(count.kind, count.name)]!,
             day: day,
             logins: count.logins,
@@ -269,22 +234,16 @@ struct LoginController: RouteCollection {
     let query = try req.query.decode(SeriesQuery.self)
     let grouping = query.groupBy ?? .kind
     let scope = try InsightsController.scope(
-      .init(from: query.from, to: query.to, platform: nil, resourceID: query.resourceID))
+      .init(from: query.from, to: query.to, platform: nil, resourceID: nil))
     guard let sql = req.db as? any SQLDatabase else {
       throw Abort(.internalServerError, reason: "Insights need an SQL database.")
-    }
-
-    var resourceFilter: SQLQueryString = ""
-    if let resourceID = scope.resourceID {
-      resourceFilter = " AND r.id = \(bind: resourceID)"
     }
 
     let reportedDays = try await sql.raw(
       """
       SELECT DISTINCT to_char(ld.day, 'YYYY-MM-DD') AS t
       FROM login_days ld
-      JOIN resources r ON r.id = ld.resource_id AND r.deleted_at IS NULL
-      WHERE ld.day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date\(resourceFilter)
+      WHERE ld.day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date
       ORDER BY t
       """
     ).all(decodingColumn: "t", as: String.self)
@@ -318,8 +277,7 @@ struct LoginController: RouteCollection {
           sum(d.logins)::bigint AS logins, sum(d.unique_users)::bigint AS "uniqueUsers"
         FROM login_source_daily d
         JOIN login_sources s ON s.id = d.source_id
-        JOIN resources r ON r.id = d.resource_id AND r.deleted_at IS NULL
-        WHERE d.day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date\(resourceFilter)
+        WHERE d.day BETWEEN \(bind: scope.fromDay)::date AND \(bind: scope.toDay)::date
           AND s.kind <> \(bind: LoginSourceKind.social.rawValue)
         GROUP BY 1, 2, 3, 4
       ) g
@@ -363,17 +321,5 @@ struct LoginController: RouteCollection {
       if a.logins != b.logins { return a.logins > b.logins }
       return a.key < b.key
     }
-  }
-}
-
-extension Application {
-  private struct LoginResourceIDKey: StorageKey {
-    typealias Value = UUID
-  }
-
-  /// The one resource that takes sign-in counts, from `LOGIN_RESOURCE_ID`. Unset, none does.
-  var loginResourceID: UUID? {
-    get { storage[LoginResourceIDKey.self] }
-    set { storage[LoginResourceIDKey.self] = newValue }
   }
 }

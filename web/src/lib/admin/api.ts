@@ -19,8 +19,7 @@ import type {
 	ServiceTokenMinted,
 	UnclassifiedDomain,
 	Vault,
-	WatermarkInsight,
-	LoginSettings
+	WatermarkInsight
 } from '#lib/api/types.ts';
 import { invalidateCatalog } from '#lib/data/catalog.ts';
 
@@ -64,7 +63,6 @@ export const adminApi = {
 	releases: () => api<Release[]>('/releases'),
 	vaults: () => api<Vault[]>('/vaults'),
 	serviceTokens: () => api<ServiceToken[]>('/service-tokens'),
-	loginSettings: () => api<LoginSettings>('/admin/logins'),
 	recentMetrics: (limit = 100, filter: { resourceID?: string; type?: string } = {}) =>
 		api<Metric[]>('/metrics', {
 			query: { limit, resourceID: filter.resourceID || undefined, type: filter.type || undefined }
@@ -134,8 +132,12 @@ export const adminApi = {
 		api<Vault>(`/vaults/${id}`, { method: 'PATCH', body }),
 	deleteVault: (id: string) => api<void>(`/vaults/${id}`, { method: 'DELETE' }),
 
-	mintServiceToken: (body: { resourceID: string; label: string; expiresInDays?: number }) =>
-		api<ServiceTokenMinted>('/service-tokens', { method: 'POST', body }),
+	mintServiceToken: (body: {
+		purpose?: 'metrics' | 'logins';
+		resourceID?: string;
+		label: string;
+		expiresInDays?: number;
+	}) => api<ServiceTokenMinted>('/service-tokens', { method: 'POST', body }),
 	revokeServiceToken: (id: string) =>
 		api<ServiceToken>(`/service-tokens/${id}/revoke`, { method: 'POST' }),
 	rotateSigningKey: () =>

@@ -27,6 +27,7 @@ a container the binary is `./Insights`. From the repository it is `swift run Ins
 | `service-token init-key --force` | Replace the keyset. Every issued token stops working |
 | `service-token rotate-key` | Add a new signing key; old tokens keep working. Restart the API afterwards |
 | `service-token issue --resource <uuid> --label <name> [--expires-in-days <n>]` | Issue a token, printed once. Default 90 days |
+| `service-token issue --sign-ins --label <name> [--expires-in-days <n>]` | Issue the sign-ins token, which posts to `/api/logins`. Revokes the previous one |
 | `service-token revoke --jti <uuid>` | Revoke a token |
 | `service-token list` | List issued tokens, without values |
 

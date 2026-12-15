@@ -46,20 +46,31 @@ struct WarnExpiringServiceTokens: AsyncScheduledJob {
 
       guard Self.warnAtDaysRemaining.contains(remaining) else { continue }
 
-      let subject = "\(token.resource.name) (\(token.label))"
+      // A sign-ins token belongs to no resource, and stops the portal's sign-ins instead.
+      let (subject, stops, reissue): (String, String, String) =
+        if let resource = token.resource {
+          (
+            "\(resource.name) (\(token.label))", "that service's metrics stop",
+            "`service-token issue --resource \(resource.id?.uuidString ?? "") --label \(token.label)`"
+          )
+        } else {
+          (
+            "Sign-ins (\(token.label))", "the portal's daily sign-ins stop",
+            "`service-token issue --sign-ins --label \(token.label)`"
+          )
+        }
       let details = """
         The webhook token for '\(token.label)' expires in \(remaining) \
-        day\(remaining == 1 ? "" : "s"), on \(token.expiresAt). When it does, that service's \
-        metrics stop arriving with no further warning. Reissue with \
-        `service-token issue --resource \(token.$resource.id) --label \(token.label)` and update \
-        the deployment's secret; minting revokes this one automatically.
+        day\(remaining == 1 ? "" : "s"), on \(token.expiresAt). When it does, \(stops) \
+        arriving with no further warning. Reissue with \(reissue) and update the deployment's \
+        secret; minting revokes this one automatically.
         """
 
       context.logger.warning(
         "Webhook token nearing expiry.",
         metadata: [
           "label": .string(token.label),
-          "resource_id": .string(token.$resource.id.uuidString),
+          "resource_id": .string(token.$resource.id?.uuidString ?? "none"),
           "days_remaining": .stringConvertible(remaining),
         ]
       )

@@ -12,6 +12,10 @@ import struct Foundation.UUID
 ///
 /// Deliberately holds no credential — only a random identifier and metadata — so nothing secret
 /// enters the database this API already serves.
+///
+/// A token has one purpose. A metrics token belongs to one resource and posts only for it. A
+/// sign-ins token belongs to none: sign-ins describe the portal as a whole, and the only route it
+/// reaches is `POST /api/logins`.
 final class ServiceToken: Model, @unchecked Sendable {
   static let schema = "service_tokens"
 
@@ -22,9 +26,13 @@ final class ServiceToken: Model, @unchecked Sendable {
   /// Matches the `jti` claim of the issued JWT. Unique, and the lookup key on every request.
   var jti: UUID
 
-  @Parent(key: "resource_id")
-  /// The only resource this token may post metrics for.
-  var resource: Resource
+  @OptionalParent(key: "resource_id")
+  /// The only resource a metrics token may post for. Nil for a sign-ins token.
+  var resource: Resource?
+
+  @Field(key: "purpose")
+  /// What the token may post. The database requires a resource exactly when this is `metrics`.
+  var purpose: ServiceTokenPurpose
 
   @Field(key: "label")
   /// Operator-chosen name identifying the deployment, e.g. `prod-inference`.
@@ -48,7 +56,8 @@ final class ServiceToken: Model, @unchecked Sendable {
   init(
     id: UUID? = nil,
     jti: UUID,
-    resourceID: Resource.IDValue,
+    resourceID: Resource.IDValue?,
+    purpose: ServiceTokenPurpose = .metrics,
     label: String,
     expiresAt: Date,
     revokedAt: Date? = nil,
@@ -56,6 +65,7 @@ final class ServiceToken: Model, @unchecked Sendable {
     self.id = id
     self.jti = jti
     $resource.id = resourceID
+    self.purpose = purpose
     self.label = label
     self.expiresAt = expiresAt
     self.revokedAt = revokedAt
@@ -65,4 +75,15 @@ final class ServiceToken: Model, @unchecked Sendable {
   var isLive: Bool {
     revokedAt == nil
   }
+}
+
+/// What a service token may post.
+///
+/// Stored as text with a check, like `LoginSourceKind`, so adding a purpose needs no enum
+/// migration.
+enum ServiceTokenPurpose: String, Codable, CaseIterable, Sendable {
+  /// Metrics for the one resource the token belongs to.
+  case metrics
+  /// The portal's daily sign-in counts, which belong to no resource.
+  case logins
 }

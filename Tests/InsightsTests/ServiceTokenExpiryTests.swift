@@ -175,6 +175,24 @@ struct ServiceTokenExpiryTests {
   }
 
   @Test
+  func `A sign-ins token's alert names sign-ins and how to reissue it`() async throws {
+    try await withInsightsApp { app in
+      let notifier = stubNotifier(on: app)
+      try await ServiceToken(
+        jti: UUID(), resourceID: nil, purpose: .logins, label: "tapis-sign-ins",
+        expiresAt: Date().addingTimeInterval(6.5 * 86_400)
+      ).create(on: app.db)
+
+      try await sweep(app)
+
+      let alert = try #require(notifier.recorded.first)
+      #expect(alert.subject.contains("Sign-ins"))
+      #expect(alert.subject.contains("tapis-sign-ins"))
+      #expect(alert.details.contains("service-token issue --sign-ins"))
+    }
+  }
+
+  @Test
   func `Rounding up keeps a token from slipping between thresholds`() {
     let now = Date()
 

@@ -5,20 +5,21 @@ issue the token and developers who write the cron job.
 
 Why the endpoint works this way is in [Portal sign-ins](../explanation/portal-sign-ins.md).
 
-## 1. Give the portal a resource and a token
+## 1. Issue the sign-ins token
 
-1. In the console, add a resource for the portal with **Kind** set to *service*.
-2. Set `LOGIN_RESOURCE_ID` on the API to that resource's ID, then redeploy. Posts for any
-   other resource are refused with `403`.
-3. [Issue a service token](issue-a-service-token.md) for it.
-4. Hand the token and the resource's ID to the cron job's secret store.
+1. In the console, open **Service tokens** and click **Issue sign-ins token**.
+2. Type a **Deployment label**, such as *tapis cron*, and set **Lifetime in days**.
+3. Click **Issue token**, then **Copy token**. It is not shown again.
+4. Hand the token to the cron job's secret store.
+
+The sign-ins token belongs to no resource. Issuing a new one revokes the previous one.
 
 ## 2. Post each completed day
 
 Run once a day at 00:30 UTC. Send each of the last three completed UTC days, one request per day.
 
 ```bash
-curl -X POST "https://insights.pods.icicleai.tapis.io/api/resources/$RESOURCE_ID/logins" \
+curl -X POST "https://insights.pods.icicleai.tapis.io/api/logins" \
   -H "Authorization: Bearer $INSIGHTS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{

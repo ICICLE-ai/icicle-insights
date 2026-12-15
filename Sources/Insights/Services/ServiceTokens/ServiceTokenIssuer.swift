@@ -5,7 +5,7 @@ import Vapor
 import struct Foundation.Date
 import struct Foundation.UUID
 
-/// Mints, lists, and revokes webhook tokens.
+/// Mints, lists, and revokes webhook tokens: metrics tokens for one resource, and the sign-ins token.
 ///
 /// The single home for all three, so a token created from the CLI and one created from the
 /// dashboard cannot drift apart: `ServiceTokenController` and `ServiceTokenCommand` are both
@@ -29,7 +29,7 @@ struct ServiceTokenIssuer: Sendable {
     let record: ServiceToken
   }
 
-  /// Issues a token bound to one resource.
+  /// Issues a metrics token bound to one resource.
   ///
   /// Any live token already held by that resource is revoked in the same transaction, so a
   /// resource never has two working credentials and a replaced token cannot be left behind.
@@ -41,19 +41,7 @@ struct ServiceTokenIssuer: Sendable {
     label: String,
     lifetimeInDays: Int? = nil,
   ) async throws -> Issued {
-    // Empty means the application booted without a keyset — see `installEmptyServiceTokenKeys`.
-    // Checked here rather than left to the signer, which would fail on an unregistered `kid` with
-    // an error that says nothing about the missing setup step.
-    guard !activeKid.isEmpty else {
-      throw Abort(
-        .serviceUnavailable,
-        reason: "No signing keyset. Run `service-token init-key`, then restart.",
-      )
-    }
-
-    let label = try requireNonBlank(label, "label")
-    let days = try requireInRange(
-      lifetimeInDays ?? Self.defaultLifetimeInDays, 1...365, "expiresInDays")
+    let (label, days) = try prepare(label: label, lifetimeInDays: lifetimeInDays)
 
     guard let resource = try await Resource.find(resourceID, on: db) else {
       throw Abort(.badRequest, reason: "Resource with ID: \(resourceID), not found.")
@@ -65,6 +53,49 @@ struct ServiceTokenIssuer: Sendable {
       )
     }
 
+    return try await issue(purpose: .metrics, resourceID: resourceID, label: label, days: days) {
+      $0.filter(\.$resource.$id == resourceID).filter(\.$purpose == .metrics)
+    }
+  }
+
+  /// Issues the sign-ins token, which posts the portal's daily counts and belongs to no resource.
+  ///
+  /// One at a time, like a resource's metrics token: the previous sign-ins token is revoked in
+  /// the same transaction, so replacing it never leaves two working.
+  ///
+  /// - Throws: `Abort(.badRequest)` when the label is blank.
+  func mintSignIns(label: String, lifetimeInDays: Int? = nil) async throws -> Issued {
+    let (label, days) = try prepare(label: label, lifetimeInDays: lifetimeInDays)
+    return try await issue(purpose: .logins, resourceID: nil, label: label, days: days) {
+      $0.filter(\.$purpose == .logins)
+    }
+  }
+
+  /// Checks the keyset, label and lifetime every token needs.
+  private func prepare(label: String, lifetimeInDays: Int?) throws -> (String, Int) {
+    // Empty means the application booted without a keyset — see `installEmptyServiceTokenKeys`.
+    // Checked here rather than left to the signer, which would fail on an unregistered `kid` with
+    // an error that says nothing about the missing setup step.
+    guard !activeKid.isEmpty else {
+      throw Abort(
+        .serviceUnavailable,
+        reason: "No signing keyset. Run `service-token init-key`, then restart.",
+      )
+    }
+    let label = try requireNonBlank(label, "label")
+    let days = try requireInRange(
+      lifetimeInDays ?? Self.defaultLifetimeInDays, 1...365, "expiresInDays")
+    return (label, days)
+  }
+
+  /// Signs a token, then records it and revokes the ones it replaces in one transaction.
+  private func issue(
+    purpose: ServiceTokenPurpose,
+    resourceID: Resource.IDValue?,
+    label: String,
+    days: Int,
+    superseding: @escaping @Sendable (QueryBuilder<ServiceToken>) -> QueryBuilder<ServiceToken>,
+  ) async throws -> Issued {
     let jti = UUID()
     let expiresAt = Date().addingTimeInterval(Double(days) * 86_400)
 
@@ -75,6 +106,7 @@ struct ServiceTokenIssuer: Sendable {
         issuedAt: .init(value: Date()),
         expiration: .init(value: expiresAt),
         resourceID: resourceID,
+        purpose: purpose,
       ),
       kid: .init(string: activeKid),
     )
@@ -82,15 +114,28 @@ struct ServiceTokenIssuer: Sendable {
     let record = ServiceToken(
       jti: jti,
       resourceID: resourceID,
+      purpose: purpose,
       label: label,
       expiresAt: expiresAt,
     )
 
-    // Revoking the predecessor and creating the replacement must not half-happen: one leaves a
-    // resource with no working token, the other leaves it with two.
+    // Revoking the predecessor and creating the replacement must not half-happen: one leaves no
+    // working token, the other leaves two. Two sign-ins issues at once both pass the revoke step;
+    // the index allowing one live sign-ins token refuses the second insert, answered as a 409.
+    try await conflictOnUniqueViolation("Another token was issued at the same moment. Try again.") {
+      try await issueTransaction(record: record, superseding: superseding)
+    }
+
+    return Issued(token: token, record: record)
+  }
+
+  /// Revokes the tokens `record` replaces and creates it, in one transaction.
+  private func issueTransaction(
+    record: ServiceToken,
+    superseding: @escaping @Sendable (QueryBuilder<ServiceToken>) -> QueryBuilder<ServiceToken>,
+  ) async throws {
     try await db.transaction { db in
-      let superseded = try await ServiceToken.query(on: db)
-        .filter(\.$resource.$id == resourceID)
+      let superseded = try await superseding(ServiceToken.query(on: db))
         .filter(\.$revokedAt == nil)
         .all()
 
@@ -102,8 +147,6 @@ struct ServiceTokenIssuer: Sendable {
 
       try await record.create(on: db)
     }
-
-    return Issued(token: token, record: record)
   }
 
   /// Withdraws a token. Takes effect on its next request — the lookup is live, not cached.
