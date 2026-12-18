@@ -1,5 +1,5 @@
 {
-  "originHash" : "8a76c264130b9f916e0af10d88827012ed361c9dd1a61fea41c798183f7909fe",
+  "originHash" : "20051344dba13aa0fb65173a0706040285e706047395c83412d65cf319bb4b12",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -285,8 +285,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-nio.git",
       "state" : {
-        "revision" : "7b21dca05cdb80b9806b3000ccc375d3306544e5",
-        "version" : "2.105.3"
+        "revision" : "7934ad32eaff7925ae07ec4eb1b06e7cfaabd0c8",
+        "version" : "2.106.0"
       }
     },
     {
@@ -384,8 +384,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/scinfu/SwiftSoup.git",
       "state" : {
-        "revision" : "73399b41161da90a1b1644b04cdd84d2ad2b7679",
-        "version" : "2.14.8"
+        "revision" : "0f2673d141da653f5a0747525524dbed72dbc4ff",
+        "version" : "2.15.0"
       }
     },
     {
